@@ -5,7 +5,12 @@
 // gpt-4o-mini: ~3-4 s, ~0,0003 $ a frase. Provati il 16/10 su 4 frasi: gpt-4.1-nano perdeva alimenti (birra) e
 // a volte non rispondeva; DeepSeek V4 Flash 7-20 s; gemini-2.5-flash-lite JSON non leggibile; gpt-4.1-mini e
 // gemini-2.5-flash corretti ma 3 volte piu' cari.
-const MODEL_DEFAULT = 'openai/gpt-4o-mini';
+const MODELS = [
+  'nvidia/nemotron-3.5-super-vl:free',
+  'openrouter/free',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'openai/gpt-4o-mini',
+];
 const MAX_TEXT = 400;
 // Tetti di spesa: con ~0,0003 $ a frase, 300 frasi al giorno sono circa 0,10 $.
 const LIMIT_DAY = 300;
@@ -83,26 +88,30 @@ function extractJson(text) {
 /**
  * @returns {Promise<{status: number, body: object}>}
  */
-export async function aiParse(text, { apiKey, model, ip = 'locale' }) {
+export async function aiParse(text, { apiKey, model, ip = 'locale', fetcher = fetch }) {
   const frase = String(text || '').trim().slice(0, MAX_TEXT);
   if (!frase) return { status: 400, body: { errore: 'Frase vuota' } };
   if (!apiKey) return { status: 503, body: { errore: 'AI non configurata su questo server' } };
   if (!allowed(ip)) return { status: 429, body: { errore: "Limite giornaliero dell'AI raggiunto: riprova domani o inserisci a mano" } };
-  // Di solito risponde in 2-5 s; ogni tanto OpenRouter resta appeso: dopo 12 s si riprova una volta.
+  const started = Date.now();
+  const models = [...new Set([model?.trim(), ...MODELS].filter(Boolean))];
   let last = { status: 502, body: { errore: "L'AI non ha risposto in tempo" } };
-  for (const wait of [12000, 14000]) {
-    last = await callModel(frase, apiKey, model, wait);
-    if (last.status === 200 || !last.retry) break;
+  for (const candidate of models) {
+    last = await callModel(frase, apiKey, candidate, 12000, fetcher);
+    if (last.status === 200) {
+      console.info('[NutriTrack AI testo]', JSON.stringify({ model: candidate, costo: candidate === 'openrouter/free' || candidate.endsWith(':free') ? 'gratis' : 'a pagamento', durata_ms: Date.now() - started }));
+      return last;
+    }
   }
-  delete last.retry;
+  console.error('[NutriTrack AI testo]', JSON.stringify({ model: null, esito: 'errore', modelli_provati: models, durata_ms: Date.now() - started }));
   return last;
 }
 
-async function callModel(frase, apiKey, model, wait) {
+async function callModel(frase, apiKey, model, wait, fetcher) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), wait);
   try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const res = await fetcher('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       signal: ctrl.signal,
       headers: {
@@ -112,7 +121,8 @@ async function callModel(frase, apiKey, model, wait) {
         'X-Title': 'NutriTrack PRO',
       },
       body: JSON.stringify({
-        model: model || MODEL_DEFAULT,
+        model,
+        reasoning: { enabled: false },
         temperature: 0,
         max_tokens: 900,
         response_format: { type: 'json_object' },
@@ -122,13 +132,15 @@ async function callModel(frase, apiKey, model, wait) {
         ],
       }),
     });
-    if (!res.ok) return { status: 502, retry: res.status >= 500 || res.status === 429, body: { errore: `AI non disponibile (errore ${res.status})` } };
+    if (!res.ok) return { status: 502, body: { errore: `AI non disponibile (errore ${res.status}). Riprova o inserisci gli alimenti a mano.` } };
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content || '';
-    return { status: 200, body: cleanResult(extractJson(content)) };
+    const body = cleanResult(extractJson(content));
+    if (!body.alimenti.length) throw new Error('risposta vuota');
+    return { status: 200, body };
   } catch (e) {
     const timeout = e.name === 'AbortError';
-    return { status: 502, retry: true, body: { errore: timeout ? "L'AI non ha risposto in tempo" : "Risposta dell'AI non leggibile" } };
+    return { status: 502, body: { errore: timeout ? "L'AI non ha risposto in tempo. Riprova o inserisci gli alimenti a mano." : "Risposta dell'AI non leggibile. Riprova o inserisci gli alimenti a mano." } };
   } finally {
     clearTimeout(timer);
   }
@@ -157,6 +169,6 @@ export async function verifyUser(authHeader, env) {
 export function aiConfig(env) {
   return {
     apiKey: env.OPENROUTER_API_KEY || env.OPENROUTER_KEY_NUOVOROSSI1_GMAIL_COM || '',
-    model: env.NUTRITRACK_AI_MODEL || MODEL_DEFAULT,
+    model: env.NUTRITRACK_AI_MODEL || '',
   };
 }

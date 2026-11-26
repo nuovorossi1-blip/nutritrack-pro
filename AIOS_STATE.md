@@ -4,13 +4,61 @@
 > qui. Va **aggiornato** a ogni sessione di lavoro, non accodato all'infinito.
 > L'identità del progetto e il percorso di AI-OS stanno in `AIOS_PROJECT.json`.
 
-**Ultimo aggiornamento:** 2026-10-29 - Claude (grafica standard AI-OS)
+**Ultimo aggiornamento:** 2026-11-26 - Codex GPT-6 (contratto F2-fix2)
+
+### Correzione F2-fix2 (26/11/2026)
+
+- ESEGUITO, piano autorizzato dal contratto F2-fix2: aggiunto `reasoning: { enabled: false }` al corpo comune di ogni richiesta in `server/aiParse.mjs` e `server/photoFoods.mjs`, inclusi override e riserva pagata. Nessun cambio a liste, prompt, timeout o validazione.
+- Causa segnalata dal capo: con rete e prompt reali il ragionamento produce contenuto vuoto o supera il timeout; disabilitandolo i gratis rispondono correttamente. Obiettivo: inserimento alimenti affidabile usando prima i gratis.
+- Prova: `node --test --experimental-test-isolation=none server/tests/*.node.mjs` = 37/37 positivi, uscita 0. Il fetch finto controlla il parametro su ogni corpo inviato (anche override e riserva); nuovi casi HTTP 200 con content vuoto verificano ordine e successo del modello successivo per testo e foto.
+- Esclusioni F2 confermate: niente segreti/.env, commit, push, riavvio, grafica o chiamate reali. Registro Desktop letto; aggiornamento fuori sandbox demandato al capo.
+- Cosa aspettarti/da fare: correzione locale verificata con risposte simulate; al capo restano prova reale, aggiornamento registro e pubblicazione. I precedenti prossimi passi restano aperti.
+
+#### Controlli F2-fix2
+
+- Il parametro viene inviato a ogni tentativo di inserimento testo/foto tramite i due backend condivisi PC/Vercel, indipendentemente dal LLM che modifica il progetto; i test lo verificano, senza sentinella permanente. Un HTTP 200 vuoto attiva il tentativo successivo; se tutti falliscono restano errore visibile e log esistenti. Il rispetto effettivo del parametro da parte del fornitore resta da provare sulla rete dal capo.
+- Per annullare solo questa modifica si rimuove il parametro dai due corpi: scala, quote, timeout e server restano attivi. Crash, pausa, riavvio, telefono e uso doppio conservano i limiti gia descritti in Controlli F2/F2-fix; nessun nuovo processo, dato persistente o segreto nei log. Non introdotti controlli automatici di spazio disco o disponibilita reale.
+
+### Correzione F2-fix (26/11/2026)
+
+- Piano autorizzato dal contratto F2-fix: sostituire solo la scala testo, confermare la scala foto, classificare openrouter/free come gratis e provare il passaggio immediato dopo 429; esclusioni F2 invariate. Obiettivo: inserimento alimenti con gratis prima della riserva pagata.
+- Problema segnalato dal capo con rete reale: i precedenti gratis testo fallivano o superavano il timeout. Nuova scala testo: nemotron-3.5-super-vl:free, openrouter/free, nemotron-3-ultra-550b-a55b:free, gpt-4o-mini (con prefissi nvidia/openai). Scala foto gia conforme, conservata.
+- Fatto: log corretto per openrouter/free anche come override in entrambi i moduli. Test adattati a liste di lunghezza diversa e override senza duplicati.
+- Prova: `node --test --experimental-test-isolation=none server/tests/*.node.mjs` = 35/35 positivi, uscita 0. Nuovi test 429 controllano passaggio al secondo modello senza eseguire timer, senza leggere il corpo HTTP e senza introdurre attese; entrambi i timer di scadenza vengono rimossi.
+- Cosa aspettarti/da fare: modifiche locali, nessun commit/push/riavvio o chiamata reale. Il capo verifica con prompt e rete reali prima della pubblicazione; tutti i precedenti prossimi passi restano aperti. Registro Desktop letto, aggiornamento al capo per limite di scrittura della sandbox.
+
+#### Controlli F2-fix
+
+- Avvio, errori visibili, spegnimento e ambito condiviso PC/Vercel restano quelli di Controlli F2. La verifica automatica locale copre ordine e log, non disponibilita/qualita dei modelli reali; nessuna nuova sentinella o attivita persistente.
+- Attese massime aggiornate: testo circa 48 s (60 s con override distinto); foto circa 75 s (100 s con override distinto). Il 429 non aggiunge attese. Hosting puo interrompere prima: prova reale al capo. Crash/riavvio interrompono la richiesta; quote in memoria separate per istanza e azzerate al riavvio, nessuna ripresa automatica; telefono usa lo stesso backend. Nessun nuovo dato su disco o segreto nei log; rotazione log preesistente non verificata.
 
 Etichette usate in questo file:
 `[FACT]` verificato nel codice · `[RICOSTRUITO]` dedotto da indizi ·
 `[IGNOTO]` non ricavabile dal repository
 
 ---
+
+## Piano F2 - prima i modelli gratis (26/11/2026, Codex GPT-6)
+
+- PARZIALE: implementazione e test simulati completati; prove vere e pubblicazione al capo. Contratto F2 autorizzato, dettaglio della mappa approvata in `Remoto/consegne/2026-11-26-passaggio-gratis/PIANO.md`.
+- Obiettivo: inserimento alimenti affidabile con gratis prima del pagamento e errore visibile se tutti falliscono.
+- Architettura/file: liste ordinate in `server/aiParse.mjs` e `server/photoFoods.mjs`, override esplicito in testa senza duplicati, tentativi sequenziali con timeout e validazione esistenti; test `node:test` in `server/tests/aiFallback.node.mjs`.
+- Fasi/prove: implementare le due scale; verificare gratis OK, 429, passaggio al pagamento, errore totale, JSON vuoto/errato, timeout, override e log con fetch finto; consegnare rapporto in TEMP.
+- Esclusi: grafica, segreti/.env, commit/push, riavvii, chiamate reali ai modelli. La riserva resta gpt-4o-mini per decisione del contratto, che aggiorna la vecchia mappa generale.
+- Rischi: tentativi multipli aumentano l'attesa; disponibilita/qualita dei candidati e limiti del server remoto da verificare dal capo con rete reale.
+- Problema corretto: testo e foto usavano direttamente il modello pagato; JSON vuoto poteva risultare riuscito. Ora si procede al successivo su qualsiasi HTTP fallito, rete, timeout, JSON errato o nessun alimento valido. Configurazione chiave invariata.
+- Prova: `node --test --experimental-test-isolation=none server/tests/*.node.mjs`, 31/31 positivi. `node --test` standard e Vitest mirato foto/logica bloccati da sandbox `spawn EPERM`; Vitest eseguito senza config progetto e con envFile:false, nessun .env letto.
+- Cosa aspettarti: cambia solo il backend alla sua prossima attivazione/pubblicazione; nessun riavvio/commit/push eseguito. Provare testo e foto, fallback e avviso di errore con rete reale; i prossimi passi precedenti restano validi.
+
+### Controlli F2
+
+- Avvio: ogni chiamata valida e sotto quota a testo/foto avvia la scala; una quota consumata per richiesta utente, non per modello. Non ci sono lavori in background nuovi.
+- Verifica: 31 test con fetch finto controllano ordine, suffisso :free, errori e log; il capo deve verificare disponibilita e qualita reali. Nessuna sentinella nuova.
+- Fallimento: risposta 502 con errore leggibile all'app e una riga server con tutti i modelli provati; successo con modello, gratis/pagamento e durata totale. Nessun testo, foto o chiave nei log.
+- Spegnimento: rimuovere la chiave dalla configurazione disabilita solo l'AI (503); ricerca e resto dell'app restano attivi. NUTRITRACK_AI_MODEL cambia il primo modello, non spegne le riserve e puo anticipare un modello pagato come richiesto.
+- Ambito: la scala e codice condiviso fra PC e API Vercel, indipendente dal LLM che modifica il progetto; gli assistenti manuali restano governati da regole scritte, non controllati da questi moduli.
+- Casi scomodi: timeout standard fino a circa 36 s testo/75 s foto (48/100 con override distinto); crash o riavvio interrompono la richiesta e azzerano le quote in memoria gia esistenti, non c'e ripresa automatica. Due istanze hanno quote separate. Rotazione log e durata massima hosting non gestite qui: verificare dal capo. Anche foto senza cibo ora esaurisce la scala e mostra errore, come richiesto per risposte vuote.
+- Registro Desktop letto ma non aggiornabile da questa sandbox: il capo deve annotare esito e prove reali nella fonte unica `Desktop/Problemi da risolvere/LOG-INTERVENTI.md`.
 
 ## 1. Obiettivo finale
 
