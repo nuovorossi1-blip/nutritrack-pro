@@ -12,3 +12,7 @@ Comandi: `npm run dev` (sviluppo), `npm test`, `npm run build`, `npm run preview
 Sul PC parte da sola con l'attività pianificata "NutriTrack PRO locale" (`scripts/avvia-pc.vbs`).
 
 Stato del progetto e prossimi passi: `AIOS_STATE.md` (protocollo AI-OS).
+
+## Replicarlo su un PC nuovo
+Apri un assistente (Claude, Codex...) nella cartella del progetto e scrivi:
+**"Leggi REPLICA.md e rendi attivo il progetto su questo PC"**. Il file gli dice cosa fare da solo e cosa chiederti.
