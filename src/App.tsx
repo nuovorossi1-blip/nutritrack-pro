@@ -1,4 +1,4 @@
-import { Flame, Moon, Plus, RotateCcw, Sun, Settings, Wand2 } from 'lucide-react';
+import { Moon, Plus, RotateCcw, Sun, Settings, Wand2 } from 'lucide-react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -239,9 +239,7 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
       <header className="bg-[#1F1F1F]/95 dark:bg-[#1F1F1F]/95 backdrop-blur sticky top-0 z-30 border-b border-[#2A2A2A] text-white">
         <div className="home-container h-14 sm:h-16 flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
-            <div className="hidden min-[430px]:flex w-10 h-10 shrink-0 rounded-full bg-[#F5A623] flex items-center justify-center text-neutral-950 shadow-md shadow-amber-400/30">
-              <Flame size={20} />
-            </div>
+            <img src="/logo-app.png" alt="" className="hidden min-[430px]:block w-10 h-10 shrink-0 object-contain" />
             <div>
               <h1 className="text-[12px] min-[380px]:text-sm sm:text-lg font-extrabold tracking-tight whitespace-nowrap text-[#F5A623]">NutriTrack PRO</h1>
               {userId && (

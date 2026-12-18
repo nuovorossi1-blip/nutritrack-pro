@@ -1,4 +1,3 @@
-import { Flame } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { chiudiAvvio } from '../lib/avvio';
 import { supabase, TERMS_VERSION } from '../lib/cloud';
@@ -99,9 +98,7 @@ export function AuthScreen({ recovery, onPasswordChanged }: Props) {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-5">
         <div className="flex flex-col items-center gap-2">
-          <div className="w-14 h-14 rounded-2xl bg-gold flex items-center justify-center text-neutral-950 shadow-md shadow-gold-500/30">
-            <Flame size={28} />
-          </div>
+          <img src="/logo-app.png" alt="" className="w-20 h-20 object-contain" />
           <h1 className="text-2xl font-extrabold">NutriTrack PRO</h1>
           <p className="text-xs text-neutral-400">Calorie e macro dei tuoi pasti, giorno per giorno</p>
         </div>
