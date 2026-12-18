@@ -5,11 +5,13 @@ import { DENIED_HELP, permissionState, requestPermission, type Device, type Perm
 import type { AppData, Goals, Profile } from '../types';
 import { ProfileGoals } from './ProfileGoals';
 import { deleteMyData } from '../lib/cloud';
+import { isHabitsFile, type HabitsFile } from '../lib/habits';
 
 interface Props {
   data: AppData;
   onSaveProfile: (p: Profile, g: Goals) => void;
   onImport: (d: AppData) => void;
+  onImportHabits: (f: HabitsFile) => void;
   onClose: () => void;
   toast: (msg: string, error?: boolean) => void;
   email?: string;
@@ -17,7 +19,7 @@ interface Props {
   onLogout?: () => void;
 }
 
-export function SettingsModal({ data, onSaveProfile, onImport, onClose, toast, email, userId, onLogout }: Props) {
+export function SettingsModal({ data, onSaveProfile, onImport, onImportHabits, onClose, toast, email, userId, onLogout }: Props) {
   useAndroidBack(onClose);
   const [perm, setPerm] = useState<Record<Device, PermState>>({ camera: 'unknown', microphone: 'unknown' });
   useEffect(() => {
@@ -69,6 +71,20 @@ export function SettingsModal({ data, onSaveProfile, onImport, onClose, toast, e
         onClose();
       } catch {
         toast('File di backup non valido', true);
+      }
+    });
+  };
+
+  const importHabits = (file?: File) => {
+    if (!file) return;
+    file.text().then((txt) => {
+      try {
+        const f = JSON.parse(txt) as unknown;
+        if (!isHabitsFile(f)) throw new Error();
+        onImportHabits(f);
+        onClose();
+      } catch {
+        toast('File non valido: non contiene abituali', true);
       }
     });
   };
@@ -130,13 +146,17 @@ export function SettingsModal({ data, onSaveProfile, onImport, onClose, toast, e
         <div className="border-t border-neutral-100 dark:border-neutral-800 pt-4">
           <h4 className="text-sm font-extrabold">Backup dei dati</h4>
           <p className="text-xs text-neutral-500 mt-1">Scarica una copia dei tuoi dati (file JSON) o ripristinala.</p>
-          <div className="flex gap-2 mt-3">
-            <button onClick={exportBackup} className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl py-2.5 bg-neutral-100 dark:bg-neutral-800">
+          <div className="flex flex-wrap gap-2 mt-3">
+            <button onClick={exportBackup} className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl py-2.5 px-2 bg-neutral-100 dark:bg-neutral-800 whitespace-nowrap">
               <Download size={14} /> Scarica backup
             </button>
-            <label className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl py-2.5 bg-neutral-100 dark:bg-neutral-800 cursor-pointer">
+            <label className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl py-2.5 px-2 bg-neutral-100 dark:bg-neutral-800 cursor-pointer whitespace-nowrap">
               <Upload size={14} /> Ripristina
               <input type="file" accept="application/json" className="hidden" onChange={(e) => importBackup(e.target.files?.[0])} />
+            </label>
+            <label className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl py-2.5 px-2 bg-neutral-100 dark:bg-neutral-800 cursor-pointer whitespace-nowrap">
+              <Upload size={14} /> Importa abituali
+              <input type="file" accept="application/json,.json" hidden onChange={(e) => { importHabits(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
           </div>
         </div>

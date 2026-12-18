@@ -1,10 +1,10 @@
 import { useAndroidBack } from '../native/navigation';
 import { ArrowLeft, Barcode, Camera, MessageSquare, PlusCircle, Search, Star } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import type { AppData, Food, MealItem, MealKey } from '../types';
+import type { AppData, Food, Habit, MealItem, MealKey } from '../types';
 import { MEALS } from '../types';
 import { sumMacros, type Portion } from '../lib/nutrition';
-import { frequentFor, lastMealBefore } from '../lib/store';
+import { allFoods, frequentFor, lastMealBefore } from '../lib/store';
 import { longLabel } from '../lib/dates';
 import { normalize } from '../lib/parser';
 import { findByBarcode, searchByName, type OffResult } from '../lib/off';
@@ -47,6 +47,13 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
   const info = MEALS.find((m) => m.key === meal)!;
   const foods = useMemo(() => recognitionFoods(data), [data]);
   const frequent = useMemo(() => frequentFor(data, meal), [data, meal]);
+  const habits = useMemo(
+    () =>
+      (data.habits?.[meal] || [])
+        .map((h) => ({ h, food: allFoods(data).find((f) => f.id === h.foodId) }))
+        .filter((x): x is { h: Habit; food: Food } => !!x.food),
+    [data, meal],
+  );
   const last = useMemo(() => lastMealBefore(data, meal, day), [data, meal, day]);
   const lastKcal = last ? sumMacros(last.items).kcal : 0;
   const total = sumMacros(items);
@@ -228,6 +235,37 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
             <span className="text-sm font-bold flex items-center gap-2"><Star size={16}/>Alimenti</span>
             <select aria-label="Elenco alimenti" value={list} onChange={event => setList(event.target.value as 'frequenti' | 'tutti')} className="bg-neutral-100 dark:bg-neutral-800 rounded-2xl p-3 text-sm font-bold"><option value="frequenti">Frequenti</option><option value="tutti">Tutti gli alimenti</option></select>
           </div>}
+
+          {tab === 'cerca' && !query.trim() && list === 'frequenti' && habits.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[12px] font-bold text-neutral-400 px-1 pt-1">Abituali</div>
+              {habits.map(({ h, food }, idx) => {
+                const portion: Portion = { mode: h.mode, qty: h.qty, cooked: false };
+                const item = buildItem(food, portion);
+                return (
+                  <div key={`${food.id}-${idx}`} className="flex items-center gap-1 rounded-2xl hover:bg-neutral-50 dark:hover:bg-neutral-800/60">
+                    <button
+                      onClick={() => setPicking({ food, initial: portion })}
+                      className="flex-1 min-w-0 text-left px-3 py-2.5"
+                    >
+                      <div className="text-[17px] leading-6 font-semibold truncate">{food.name}</div>
+                      <div className="text-[14px] leading-5 text-neutral-400 truncate">
+                        {item.label} · {item.kcal} kcal
+                      </div>
+                    </button>
+                    <button
+                      aria-label={`Aggiungi ${food.name} ${item.label}`}
+                      onClick={() => onAdd(food, portion)}
+                      className="shrink-0 w-11 h-11 mr-1 rounded-2xl bg-blu text-white flex items-center justify-center text-xl font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                );
+              })}
+              <div className="text-[12px] font-bold text-neutral-400 px-1 pt-3">Frequenti</div>
+            </div>
+          )}
 
           {tab === 'cerca' && !query.trim() && list === 'frequenti' &&
             (frequent.length === 0 ? (

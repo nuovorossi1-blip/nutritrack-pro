@@ -50,6 +50,8 @@ export interface Macros {
 
 export type QtyMode = 'grams' | 'pieces';
 
+export interface Habit { foodId: string; mode: QtyMode; qty: number }
+
 /** Weights of the same edible batch, before and after cooking, without added ingredients. */
 export interface CookingYield { raw: number; cooked: number }
 
@@ -107,4 +109,5 @@ export interface AppData {
   /** Tema stile PronoBlast gia' applicato (scuro di partenza, una volta sola). */
   themeV2?: boolean;
   profile?: Profile;
+  habits?: Partial<Record<MealKey, Habit[]>>;
 }

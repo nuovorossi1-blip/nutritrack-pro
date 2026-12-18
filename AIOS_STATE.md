@@ -341,3 +341,10 @@ installazione e scope workflow ancora aperti.
 - Icona Android e web dal disegno NUTRI TRACK (scripts/genera-icone-app.py, sorgente scripts/icona-app-sorgente.jpg).
 - APK 1.0.5 (versionCode 5) creato SUL PC con la chiave di debug del PC (stessa firma di 1.0.3, verificata con apksigner) e dato all'utente via link Tailscale temporaneo. NON pubblicato su Vercel (scelta utente: Vercel consuma la quota) e commit NON inviato su GitHub perche' il push pubblicherebbe su Vercel. public/version.json e public/nutritrack.apk restano 1.0.3.
 - Prossima APK: usare versionCode >= 6. Test preesistente fallito: tests/logica.test.ts "la barra non va oltre oggi" (fallisce anche senza queste modifiche).
+
+## Piano 18/12/2026: Abituali per pasto (da Yazio) – approvato dall'utente ("Ok")
+- Obiettivo: in ogni pasto, in cima ai Frequenti, l'elenco "Abituali" (ordine scelto dall'utente) con porzione pronta e "+".
+- Dati: `AppData.habits?: Partial<Record<MealKey, Habit[]>>`, `Habit = { foodId, mode, qty }`, salvati in `profiles.data` (profilePart). Alimenti in `foods` (personali).
+- Import: Impostazioni › "Importa abituali" da file JSON `{ kind: 'nutritrack-abituali', version: 1, foods: Food[], habits }`: AGGIUNGE gli alimenti mancanti (per id) e sostituisce solo gli abituali; non tocca giorni, profilo, obiettivi.
+- Fasi: A) codice (Hydrogen, contratto 9) – prova: tsc, test nuovi, build. B) file JSON 79 alimenti (Sonnet, contratto 10) – prova: kcal per porzione = Yazio ±2. C) pubblicazione Vercel unica, file nel Download del telefono, import, foto.
+- Rischi: import che sovrascrive dati (evitato: solo merge); macro dei prodotti di marca stimate (segnate approximate).

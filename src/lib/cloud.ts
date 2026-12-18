@@ -37,11 +37,12 @@ export async function loadCloud(userId: string): Promise<AppData | null> {
     themeV2: true,
     days,
     foods: (f.data || []).map((r) => r.food as Food),
+    habits: prof.habits,
   };
 }
 
 function profilePart(d: AppData) {
-  return { goals: d.goals, profile: d.profile, dark: d.dark };
+  return { goals: d.goals, profile: d.profile, dark: d.dark, habits: d.habits };
 }
 
 /** Salva solo cio' che e' cambiato tra prev e next (giorni, alimenti, profilo). */

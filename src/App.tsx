@@ -24,6 +24,7 @@ import { recognitionFoods } from './lib/savedFoodRecognition';
 import { CompleteDay } from './components/CompleteDay';
 import { CLEAN_NEW_IDS } from './data/cleanFoods';
 import { chiudiAvvio } from './lib/avvio';
+import { mergeHabits } from './lib/habits';
 
 interface Toast {
   id: number;
@@ -364,7 +365,7 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
         />
       )}
       {quick && <QuickConfirm entries={quick.entries} meal={quick.meal} ai={quick.ai} dayLabel={longLabel(selected)} onClose={() => setQuick(null)} onConfirm={confirmQuick} />}
-      {settings && <SettingsModal data={data} email={email} userId={userId} onLogout={onLogout} toast={toast} onClose={() => setSettings(false)} onSaveProfile={(profile, goals) => update((d) => ({ ...d, profile, goals }))} onImport={(d) => update(() => d)} />}
+      {settings && <SettingsModal data={data} email={email} userId={userId} onLogout={onLogout} toast={toast} onClose={() => setSettings(false)} onSaveProfile={(profile, goals) => update((d) => ({ ...d, profile, goals }))} onImport={(d) => update(() => d)} onImportHabits={(f) => { const r = mergeHabits(data, f); update(() => r.data); toast(`Abituali importati: ${r.habitCount} voci, ${r.addedFoods} alimenti nuovi`); }} />}
 
       <div className="app-toasts fixed inset-x-0 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4">
         {toasts.map((t) => (
