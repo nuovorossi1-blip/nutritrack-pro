@@ -336,3 +336,8 @@ installazione e scope workflow ancora aperti.
 | 2026-10-16 | Claude Opus 5.5 | Fase 1: app React sul PC (giorni, pasti, parole, Open Food Facts nome/codice, storico, mezzanotte), 12 test, avvio automatico sul PC |
 | 2026-10-16 | Claude Opus 5.5 | Decise fonti alimenti e percorso React/APK/Vercel+Supabase con login (nessun codice cambiato) |
 | 2026-10-16 | Claude Opus 5.5 | Adozione AI-OS del prototipo Gemini; tolte foto AI finta e frequenti inventati; etichette AI corrette; prova in Edge ok |
+
+## 18/12/2026 - Icona nuova (Claude Opus capo, Hydrogen scrittore)
+- Icona Android e web dal disegno NUTRI TRACK (scripts/genera-icone-app.py, sorgente scripts/icona-app-sorgente.jpg).
+- APK 1.0.5 (versionCode 5) creato SUL PC con la chiave di debug del PC (stessa firma di 1.0.3, verificata con apksigner) e dato all'utente via link Tailscale temporaneo. NON pubblicato su Vercel (scelta utente: Vercel consuma la quota) e commit NON inviato su GitHub perche' il push pubblicherebbe su Vercel. public/version.json e public/nutritrack.apk restano 1.0.3.
+- Prossima APK: usare versionCode >= 6. Test preesistente fallito: tests/logica.test.ts "la barra non va oltre oggi" (fallisce anche senza queste modifiche).
