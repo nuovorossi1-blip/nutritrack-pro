@@ -51,7 +51,7 @@ export function SwipeFoodRow({ id, name, open, onOpen, onRemove, children }: Pro
       onKeyDown={(e) => e.key === 'Escape' && onOpen(false)}
       onClickCapture={(e) => { if (ignoreClick.current) { ignoreClick.current = false; e.preventDefault(); e.stopPropagation(); } }}>
       <button aria-label={`Elimina ${name}`} disabled={!open} tabIndex={open ? 0 : -1} aria-hidden={!open}
-        onClick={onRemove} className="absolute inset-y-0 right-0 w-[84px] text-white flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+        onClick={onRemove} className="absolute inset-y-0 right-0 w-[84px] text-white flex flex-col items-center justify-center gap-1 text-[12px] font-bold">
         <Trash2 size={20} /> Elimina
       </button>
       <div className={`relative flex items-center gap-2 py-2.5 px-1 bg-white dark:bg-neutral-900 ${shift === null ? 'transition-transform duration-150 motion-reduce:transition-none' : ''}`}

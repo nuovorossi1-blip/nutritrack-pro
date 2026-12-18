@@ -54,7 +54,7 @@ export function FoodReview({ food, missing = [], title, onSave, onClose }: Props
   };
   const numField = (key: 'kcal' | 'pro' | 'carbs' | 'fats', label: string) => (
     <label className="block">
-      <span className={`text-[11px] font-bold ${missing.includes(label.toLowerCase()) ? 'text-red-500' : 'text-neutral-500'}`}>{label}</span>
+      <span className={`text-[12px] font-bold ${missing.includes(label.toLowerCase()) ? 'text-red-500' : 'text-neutral-500'}`}>{label}</span>
       <NumberInput
         value={f[key]}
         onChange={(n) => setF({ ...f, nutritionReference: undefined, [key]: n ?? 0 })}
@@ -74,7 +74,7 @@ export function FoodReview({ food, missing = [], title, onSave, onClose }: Props
           </button>
         </div>
         {f.source === 'off' && (
-          <p className="text-[11px] text-neutral-500">
+          <p className="text-[12px] text-neutral-500">
             Fonte: Open Food Facts{f.barcode ? ` · codice ${f.barcode}` : ''}. Controlla i valori con l'etichetta e correggili se serve.
           </p>
         )}
@@ -107,13 +107,13 @@ export function FoodReview({ food, missing = [], title, onSave, onClose }: Props
             <div>3. Oppure chiudi e scegli un'altra scheda dello stesso prodotto.</div>
           </div>
         )}
-        {aiNote && <p className="text-[11px] font-semibold text-blue-600 dark:text-gold-300">{aiNote}</p>}
+        {aiNote && <p className="text-[12px] font-semibold text-blue-600 dark:text-gold-300">{aiNote}</p>}
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Nome</span>
+          <span className="text-[12px] font-bold text-neutral-500">Nome</span>
           <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className="w-full mt-0.5 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-2 text-sm font-semibold" />
         </label>
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Marca (facoltativa)</span>
+          <span className="text-[12px] font-bold text-neutral-500">Marca (facoltativa)</span>
           <input value={f.brand || ''} onChange={(e) => setF({ ...f, brand: e.target.value || undefined })} className="w-full mt-0.5 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-2 text-sm" />
         </label>
         <div className="text-xs font-bold text-neutral-400 pt-1">Valori per 100 g</div>
@@ -137,7 +137,7 @@ export function FoodReview({ food, missing = [], title, onSave, onClose }: Props
           {f.pieceWeight && <p className="text-xs font-semibold">1 {f.unitName || 'pezzo'} = {Number(f.pieceWeight.toFixed(2))} g</p>}
         </fieldset>
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Conversione stimata del peso crudo/cotto (valori a crudo)</span>
+          <span className="text-[12px] font-bold text-neutral-500">Conversione stimata del peso crudo/cotto (valori a crudo)</span>
           <select
             disabled={foodPreparation(f) === 'cooked'}
             value={f.cookedFactor ?? ''}

@@ -37,9 +37,9 @@ export function SettingsModal({ data, onSaveProfile, onImport, onClose, toast, e
         <Icon size={18} className="text-neutral-400" />
         <div className="flex-1">
           <div className="text-sm font-semibold">{label}</div>
-          <div className="text-[11px] text-neutral-400">{use}</div>
+          <div className="text-[12px] text-neutral-400">{use}</div>
         </div>
-        <span className={`text-[11px] font-bold ${color}`}>{text}</span>
+        <span className={`text-[12px] font-bold ${color}`}>{text}</span>
         {st !== 'granted' && st !== 'unsupported' && (
           <button onClick={() => ask(d)} className="text-xs font-bold rounded-xl px-3 py-1.5 bg-blu text-white">
             Consenti
@@ -96,7 +96,7 @@ export function SettingsModal({ data, onSaveProfile, onImport, onClose, toast, e
           <h4 className="text-sm font-extrabold">Permessi</h4>
           {permRow('camera', 'Fotocamera', Camera, 'Per leggere i codici a barre')}
           {permRow('microphone', 'Microfono', Mic, 'Per dettare cosa hai mangiato')}
-          {(perm.camera === 'denied' || perm.microphone === 'denied') && <p className="text-[11px] text-red-500 mt-1">{DENIED_HELP}</p>}
+          {(perm.camera === 'denied' || perm.microphone === 'denied') && <p className="text-[12px] text-red-500 mt-1">{DENIED_HELP}</p>}
         </div>
 
         {userId && (
@@ -123,7 +123,7 @@ export function SettingsModal({ data, onSaveProfile, onImport, onClose, toast, e
                 Cancella i miei dati
               </button>
             </div>
-            <p className="text-[10px] text-neutral-400">Per chiudere anche l'account scrivi a smaugdrago@gmail.com.</p>
+            <p className="text-[12px] text-neutral-400">Per chiudere anche l'account scrivi a smaugdrago@gmail.com.</p>
           </div>
         )}
 

@@ -39,7 +39,7 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
           <div>
             <h3 className="font-extrabold">Controlla prima di aggiungere</h3>
             <p className="text-xs text-neutral-400">{dayLabel}</p>
-            {ai && <p className="text-[11px] text-blue-600 dark:text-gold-400 mt-1">Letto dall'AI: valori stimati per 100 g, controllali. Gli alimenti nuovi restano salvati per le prossime volte.</p>}
+            {ai && <p className="text-[12px] text-blue-600 dark:text-gold-400 mt-1">Letto dall'AI: valori stimati per 100 g, controllali. Gli alimenti nuovi restano salvati per le prossime volte.</p>}
           </div>
           <button aria-label="Chiudi" onClick={onClose} className="text-neutral-400 p-1">
             <X size={20} />
@@ -66,12 +66,12 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold">
                   {e.food.name}
-                  {e.food.source === 'ai' && <span className="ml-1.5 text-[10px] font-extrabold rounded-md px-1.5 py-0.5 bg-gold text-neutral-950 align-middle">AI</span>}
-                  <span className="block text-[10px] font-semibold text-neutral-400">
+                  {e.food.source === 'ai' && <span className="ml-1.5 text-[12px] font-extrabold rounded-md px-1.5 py-0.5 bg-gold text-neutral-950 align-middle">AI</span>}
+                  <span className="block text-[12px] font-semibold text-neutral-400">
                     per 100 g: {e.food.kcal} kcal · C {e.food.carbs} · P {e.food.pro} · G {e.food.fats}
                   </span>
                   {plausibilityWarnings(e.food).map((w) => (
-                    <span key={w} className="block text-[10px] font-semibold text-gold-600 dark:text-gold-300">
+                    <span key={w} className="block text-[12px] font-semibold text-gold-600 dark:text-gold-300">
                       ⚠ {w}
                     </span>
                   ))}
@@ -113,7 +113,7 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
                 ) : null}
               </div>
               <CookingWeights food={e.food} portion={e.portion} onChange={(portion) => set(i, {...e, portion})} />
-              <div className={`text-[11px] font-semibold ${g <= 0 ? 'text-red-500' : 'text-neutral-500'}`}>
+              <div className={`text-[12px] font-semibold ${g <= 0 ? 'text-red-500' : 'text-neutral-500'}`}>
                 {g <= 0 ? 'Quantità non indicata: scrivila qui sopra' : `${portionLabel(e.food, e.portion)} · ${m.kcal} kcal · C ${m.carbs} · P ${m.pro} · G ${m.fats}`}
               </div>
             </div>

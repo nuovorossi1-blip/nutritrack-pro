@@ -60,7 +60,7 @@ div.meal-content {
 .app-home .home-meal-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 380px) {
   .app-home .home-meal-card { padding: 9px; }
-  .app-home .home-meal-macros { font-size: 9px; letter-spacing: -0.035em; }
+  .app-home .home-meal-macros { font-size: 11px; letter-spacing: -0.035em; }
   .app-home .home-meal-icon { width: 30px; height: 30px; }
   .app-home .home-meal-title { font-size: 13px; }
 }

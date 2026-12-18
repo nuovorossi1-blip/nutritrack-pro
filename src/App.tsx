@@ -243,11 +243,11 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
             <div>
               <h1 className="text-[12px] min-[380px]:text-sm sm:text-lg font-extrabold tracking-tight whitespace-nowrap text-[#F5A623]">NutriTrack PRO</h1>
               {userId && (
-                <p className={`text-[10px] font-semibold ${sync === 'errore' ? 'text-red-500' : 'text-neutral-400'}`}>
+                <p className={`text-[12px] font-semibold ${sync === 'errore' ? 'text-red-500' : 'text-neutral-400'}`}>
                   {sync === 'ok' ? '☁ Salvato' : sync === 'salvo' ? '☁ Salvataggio…' : '⚠ Non salvato: controlla la rete'}
                 </p>
               )}
-              <p className="hidden sm:block text-[11px] text-neutral-400 font-medium">Pasti, macro, crudo/cotto</p>
+              <p className="hidden sm:block text-[12px] text-neutral-400 font-medium">Pasti, macro, crudo/cotto</p>
             </div>
           </div>
           <DayStrip compact selected={selected} today={today} daysWithData={daysWithData} onSelect={setSelected} />
@@ -299,14 +299,14 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
                     <span className="home-meal-icon w-9 h-9 shrink-0 rounded-full bg-[#2D2D2D] flex items-center justify-center text-lg">{m.emoji}</span>
                     <div className="flex-1 min-w-0">
                       <div className="home-meal-title font-bold text-sm sm:text-base truncate">{m.label}</div>
-                      <div className="text-[11px] text-neutral-400">{items.length} {items.length === 1 ? 'alimento' : 'alimenti'}</div>
+                      <div className="text-[12px] text-neutral-400">{items.length} {items.length === 1 ? 'alimento' : 'alimenti'}</div>
                     </div>
                     <Plus size={18} className="text-neutral-400" />
                   </div>
-                  {items.length > 0 && <p className="text-[11px] text-neutral-500 mt-2 line-clamp-2">{items.map((i) => `${i.name} (${i.label})`).join(' • ')}</p>}
+                  {items.length > 0 && <p className="text-[12px] text-neutral-500 mt-2 line-clamp-2">{items.map((i) => `${i.name} (${i.label})`).join(' • ')}</p>}
                   <div className="flex flex-col items-center gap-2.5 mt-4 pt-3.5 border-t border-[#3A3A3A]">
                     <span className="font-titoli text-[26px] sm:text-3xl font-extrabold text-[#F5A623]">{t.kcal} kcal</span>
-                    <div className="home-meal-macros w-full text-center text-[10px] sm:text-xs whitespace-nowrap" aria-label="Macro del pasto">
+                    <div className="home-meal-macros w-full text-center text-[12px] sm:text-xs whitespace-nowrap" aria-label="Macro del pasto">
                       <span><b className="text-sky-400">C</b> {t.carbs} g</span>
                       <span><b className="text-orange-400">P</b> {t.pro} g</span>
                       <span><b className="text-yellow-400">G</b> {t.fats} g</span>

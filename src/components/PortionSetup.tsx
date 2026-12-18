@@ -30,7 +30,7 @@ export function PortionSetup({ food, onChange }: Props) {
   const field = 'bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-2 text-sm font-semibold';
   return (
     <div className="rounded-2xl bg-neutral-100 dark:bg-neutral-800 p-3 space-y-2">
-      <div className="text-[11px] font-bold text-neutral-500">Porzione (dalla confezione: «1 fetta = 7 g», «1 vasetto = 125 g»)</div>
+      <div className="text-[12px] font-bold text-neutral-500">Porzione (dalla confezione: «1 fetta = 7 g», «1 vasetto = 125 g»)</div>
       <div className="flex items-center gap-2">
         <span className="text-sm font-bold">1</span>
         <input
@@ -54,7 +54,7 @@ export function PortionSetup({ food, onChange }: Props) {
           1 {food.unitName || 'porzione'} ({food.pieceWeight} g) = <b>{per.kcal} kcal</b> · C {per.carbs} g · P {per.pro} g · G {per.fats} g
         </div>
       ) : (
-        <div className="text-[11px] text-neutral-400">Facoltativo: senza porzione l'alimento si inserisce a grammi.</div>
+        <div className="text-[12px] text-neutral-400">Facoltativo: senza porzione l'alimento si inserisce a grammi.</div>
       )}
     </div>
   );

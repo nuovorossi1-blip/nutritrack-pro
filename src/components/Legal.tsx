@@ -38,7 +38,7 @@ export function LegalModal({ kind, onClose }: { kind: 'privacy' | 'termini'; onC
             <p className="text-sm text-neutral-600 dark:text-neutral-300">{d}</p>
           </div>
         ))}
-        <p className="text-[11px] text-neutral-400">Versione del 16 ottobre 2026.</p>
+        <p className="text-[12px] text-neutral-400">Versione del 16 ottobre 2026.</p>
       </div>
     </div>
   );

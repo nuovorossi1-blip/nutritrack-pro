@@ -54,7 +54,7 @@ export function CompleteDay({ data, day, goals, eaten, onAdd }: {
     <section aria-label="Completa la giornata" className="rounded-[22px] p-4 bg-[#242424] text-white border border-[#3A3A3A] space-y-3">
       <div>
         <div className="flex items-center gap-2"><Target size={18} className="text-[#F5A623]" /><h3 className="font-bold">Completa la giornata</h3></div>
-        <p className="text-[11px] text-neutral-400 mt-0.5">Solo un suggerimento: puoi mangiare anche altro.</p>
+        <p className="text-[12px] text-neutral-400 mt-0.5">Solo un suggerimento: puoi mangiare anche altro.</p>
       </div>
       {done ? <p className="text-sm text-green-400 font-semibold">Obiettivo raggiunto: non manca niente per oggi.</p> : <>
         <div className="rounded-2xl bg-[#2D2D2D] p-3 text-sm">
@@ -84,7 +84,7 @@ export function CompleteDay({ data, day, goals, eaten, onAdd }: {
             return <div key={it.food.id} className="flex items-center gap-2 rounded-2xl bg-[#2D2D2D] p-2.5">
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-bold truncate">{it.food.name}</div>
-                <div className="text-[11px] text-neutral-400">{m.kcal} kcal · P {m.pro} · C {m.carbs} · G {m.fats}{cooked ? ` · ≈ ${cooked} g da cotto` : ''}{it.fixed !== undefined ? ' · bloccato' : ''}</div>
+                <div className="text-[12px] text-neutral-400">{m.kcal} kcal · P {m.pro} · C {m.carbs} · G {m.fats}{cooked ? ` · ≈ ${cooked} g da cotto` : ''}{it.fixed !== undefined ? ' · bloccato' : ''}</div>
               </div>
               <div className="relative w-24 shrink-0">
                 <NumberInput value={plan.grams[i]} decimals={false} ariaLabel={`Grammi di ${it.food.name}`}

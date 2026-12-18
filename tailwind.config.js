@@ -9,6 +9,10 @@ export default {
         sans: ['Manrope', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
         titoli: ['"Barlow Condensed"', 'Manrope', 'sans-serif'],
       },
+      fontSize: {
+        xs: ['13px', { lineHeight: '18px' }],
+        sm: ['15px', { lineHeight: '21px' }],
+      },
       // Stile iPhone: angoli piu' morbidi in tutta l'app (le classi rounded-* restano le stesse).
       borderRadius: { lg: '0.875rem', xl: '1.125rem', '2xl': '1.5rem', '3xl': '2rem' },
       // Grafite e oro: le scure dei grigi diventano i riquadri grafite, il blu d'accento diventa oro.

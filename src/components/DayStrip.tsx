@@ -27,7 +27,7 @@ export function DayStrip({ selected, today, daysWithData, onSelect, compact = fa
               onClick={() => active ? setCalendar(true) : onSelect(d)}
               className={`relative min-w-0 flex-1 max-w-11 rounded-lg py-1 flex flex-col items-center justify-center leading-none ${active ? 'bg-[#F5A623] text-neutral-950' : 'text-neutral-300'}`}
             >
-              <span className="text-[8px] font-semibold truncate w-full text-center">{shortLabel(d, today)}</span>
+              <span className="text-[12px] font-semibold truncate w-full text-center">{shortLabel(d, today)}</span>
               <span className="text-sm font-extrabold mt-0.5">{parseISO(d).getDate()}</span>
               <span className={`absolute bottom-0.5 w-1 h-1 rounded-full ${daysWithData.has(d) ? (active ? 'bg-neutral-950' : 'bg-[#F5A623]') : 'bg-transparent'}`} />
             </button>
@@ -52,7 +52,7 @@ export function DayStrip({ selected, today, daysWithData, onSelect, compact = fa
                 onClick={() => onSelect(d)}
                 className={`min-w-0 rounded-[14px] py-1 flex flex-col items-center transition ${active ? 'bg-gold text-neutral-950 shadow-md shadow-gold-500/30' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}
               >
-                <span className={`text-[10px] font-bold tracking-wide ${active ? 'text-neutral-800' : 'text-neutral-400'}`}>{shortLabel(d, today)}</span>
+                <span className={`text-[12px] font-bold tracking-wide ${active ? 'text-neutral-800' : 'text-neutral-400'}`}>{shortLabel(d, today)}</span>
                 <span className="text-base font-extrabold leading-tight">{parseISO(d).getDate()}</span>
                 <span className={`w-1 h-1 rounded-full mt-0.5 ${daysWithData.has(d) ? (active ? 'bg-neutral-950' : 'bg-gold-400') : 'bg-transparent'}`} />
               </button>
@@ -68,14 +68,14 @@ export function DayStrip({ selected, today, daysWithData, onSelect, compact = fa
         </button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-1 mt-1 px-1">
-        <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">{longLabel(selected)}</span>
+        <span className="text-[12px] font-semibold text-neutral-500 dark:text-neutral-400">{longLabel(selected)}</span>
         <div className="flex items-center gap-2 flex-wrap">
           {selected !== today && (
             <button onClick={() => onSelect(today)} className="text-xs font-bold text-blue-600 dark:text-gold-400">
               Torna a oggi
             </button>
           )}
-          <button onClick={() => setCalendar(true)} className="text-[11px] font-bold text-white flex items-center gap-1 bg-[#2D2D2D] rounded-full px-2.5 py-1.5">
+          <button onClick={() => setCalendar(true)} className="text-[12px] font-bold text-white flex items-center gap-1 bg-[#2D2D2D] rounded-full px-2.5 py-1.5">
             <CalendarDays size={14} /> Calendario
           </button>
         </div>

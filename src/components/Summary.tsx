@@ -12,10 +12,10 @@ function Macro({ label, value, goal, kind }: { label: string; value: number; goa
       <div role="progressbar" aria-label={label} aria-valuenow={Math.min(value,goal)} aria-valuemin={0} aria-valuemax={goal} className="w-full h-1.5 rounded-full bg-[#3A3A3A] overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${Math.max(0,pct)}%`, backgroundColor: over ? "#ef4444" : kind === "carbs" ? "#38b6ff" : kind === "pro" ? "#fb923c" : "#f5b935" }} />
       </div>
-      <span className={`text-[11px] sm:text-sm font-extrabold whitespace-nowrap ${over ? 'text-red-500' : ''}`}>
+      <span className={`text-[12px] sm:text-sm font-extrabold whitespace-nowrap ${over ? 'text-red-500' : ''}`}>
         {fmt(value)} / {fmt(goal)} g
       </span>
-      {over && <span className="text-[11px] font-bold text-red-500 -mt-1">+{fmt(value - goal)} g</span>}
+      {over && <span className="text-[12px] font-bold text-red-500 -mt-1">+{fmt(value - goal)} g</span>}
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function Summary({ total, goals, name }: Props) {
     <section>
       <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 px-1 mb-2">
         <h2 className="text-2xl font-extrabold">Riepilogo</h2>
-        <span className="text-[10px] sm:text-xs font-bold text-[#F5A623] uppercase tracking-tight text-right">
+        <span className="text-[12px] sm:text-xs font-bold text-[#F5A623] uppercase tracking-tight text-right">
           {name ? `${name} · ` : ''}
           {goals.plan ? `${PLAN_LABEL[goals.plan]} · ` : ''}
           {fmt(goals.kcal)} kcal

@@ -138,7 +138,7 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
     <button
       onClick={() => setTab(t)}
       aria-pressed={tab === t}
-      className={`min-w-[72px] flex-1 min-h-24 rounded-3xl border-2 text-[11px] font-bold flex flex-col justify-center items-center gap-2 text-center ${tab === t ? 'border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'border-neutral-200 dark:border-neutral-700 text-neutral-500'}`}
+      className={`min-w-[72px] flex-1 min-h-24 rounded-3xl border-2 text-[12px] font-bold flex flex-col justify-center items-center gap-2 text-center ${tab === t ? 'border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'border-neutral-200 dark:border-neutral-700 text-neutral-500'}`}
     >
       <Icon size={28} /> {label}
     </button>
@@ -147,14 +147,14 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
   const foodRow = (f: Food, extra?: string, onClick?: () => void) => (
     <button key={f.id} onClick={onClick || (() => setPicking({ food: f }))} className="w-full text-left flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl hover:bg-neutral-50 dark:hover:bg-neutral-800/60">
       <div className="min-w-0">
-        <div className="text-sm font-semibold truncate">{f.name}</div>
-        <div className="text-[11px] text-neutral-400 truncate">
+        <div className="text-[17px] leading-6 font-semibold truncate">{f.name}</div>
+        <div className="text-[14px] leading-5 text-neutral-400 truncate">
           {f.brand ? `${f.brand} · ` : ''}
           {f.kcal} kcal/100g{f.cookedFactor ? ' crudo' : ''} · P {f.pro} · C {f.carbs} · G {f.fats}{f.source === 'usda' ? ' · USDA' : ''}
           {extra ? ` · ${extra}` : ''}
         </div>
       </div>
-      <PlusCircle size={20} className="text-blue-500 shrink-0" />
+      <PlusCircle size={26} className="text-blue-500 shrink-0" />
     </button>
   );
 
@@ -173,7 +173,7 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
           </div>
           {adding && <div className="ml-auto text-right">
             <div className="text-lg font-extrabold text-blue-600 dark:text-blue-400">{total.kcal} kcal</div>
-            <div className="text-[11px] text-neutral-400">C {total.carbs} · P {total.pro} · G {total.fats}</div>
+            <div className="text-[12px] text-neutral-400">C {total.carbs} · P {total.pro} · G {total.fats}</div>
           </div>}
         </div>
 
@@ -198,7 +198,7 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block text-[18.5px] leading-tight font-extrabold whitespace-normal break-words">{it.name}</span>
-                        <span className="block text-[10px] sm:text-xs text-neutral-400 mt-0.5">{it.label}</span>
+                        <span className="block text-[12px] sm:text-xs text-neutral-400 mt-0.5">{it.label}</span>
                       </span>
                       <span className="text-xs sm:text-sm font-semibold text-neutral-400 whitespace-nowrap shrink-0">{it.kcal} kcal</span>
                     </button>
@@ -239,10 +239,10 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
                     onClick={() => onAddItems(last.items)}
                     className="w-full text-left rounded-2xl border border-gold-400/50 bg-gold-400/10 px-3 py-2.5 mb-1"
                   >
-                    <div className="text-sm font-extrabold text-blue-600 dark:text-gold-400">
+                    <div className="text-[16px] font-extrabold text-blue-600 dark:text-gold-400">
                       ↻ Ripeti {info.label.toLowerCase()} di {longLabel(last.day).split(' ').slice(0, 3).join(' ')} · {lastKcal} kcal
                     </div>
-                    <div className="text-[11px] text-neutral-500 truncate">{last.items.map((i) => `${i.name.split(' (')[0]} ${i.label}`).join(' + ')}</div>
+                    <div className="text-[14px] text-neutral-500 truncate">{last.items.map((i) => `${i.name.split(' (')[0]} ${i.label}`).join(' + ')}</div>
                   </button>
                 )}
                 {frequent.map((fr) => (
@@ -251,8 +251,8 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
                       onClick={() => setPicking({ food: fr.food, initial: { mode: fr.last.mode, qty: fr.last.qty, cooked: fr.last.cooked, cookingYield: fr.last.cookingYield } })}
                       className="flex-1 min-w-0 text-left px-3 py-2.5"
                     >
-                      <div className="text-sm font-semibold truncate">{fr.food.name}</div>
-                      <div className="text-[11px] text-neutral-400 truncate">
+                      <div className="text-[17px] leading-6 font-semibold truncate">{fr.food.name}</div>
+                      <div className="text-[14px] leading-5 text-neutral-400 truncate">
                         {fr.last.label} · {fr.last.kcal} kcal · usato {fr.count}×
                       </div>
                     </button>
@@ -275,7 +275,7 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
               <button onClick={searchGeneric} disabled={usdaBusy || busy} className="w-full rounded-2xl py-2.5 px-3 bg-blu text-white text-xs font-bold disabled:opacity-50">
                 {usdaBusy ? 'Cerco su USDA e traduco…' : 'Cerca su USDA (alimenti generici)'}
               </button>
-              <p className="text-[11px] text-neutral-500 px-1">Scrivi in italiano: per esempio petto di tacchino, avena o macinato di vitello. Controlli la scheda prima di salvarla.</p>
+              <p className="text-[12px] text-neutral-500 px-1">Scrivi in italiano: per esempio petto di tacchino, avena o macinato di vitello. Controlli la scheda prima di salvarla.</p>
               {usda && (
                 <div className="space-y-2 border border-gold-500/30 rounded-2xl p-2">
                   <div className="text-xs font-extrabold px-1">Alimenti USDA ({usda.foods.length})</div>
@@ -286,19 +286,19 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
                     if (saved) setPicking({ food: saved });
                     else setReview({ food: f, missing: [], title: 'Controlla e salva alimento USDA' });
                   }))}
-                  <p className="text-[10px] text-neutral-500 px-1">{usda.dataset}. Valori per 100 g; nomi tradotti automaticamente. Scegli la variante cruda o cotta corretta.</p>
+                  <p className="text-[12px] text-neutral-500 px-1">{usda.dataset}. Valori per 100 g; nomi tradotti automaticamente. Scegli la variante cruda o cotta corretta.</p>
                 </div>
               )}
-              <div className="text-[11px] font-bold text-neutral-400 px-1 pt-1">I tuoi alimenti e quelli di base</div>
+              <div className="text-[12px] font-bold text-neutral-400 px-1 pt-1">I tuoi alimenti e quelli di base</div>
               {local.length ? local.map((f) => foodRow(f)) : <p className="text-xs text-neutral-400 px-1">Non presenti tra i tuoi alimenti: cerca su USDA o tra i prodotti.</p>}
               {online && (
                 <>
-                  <div className="text-[11px] font-bold text-neutral-400 px-1 pt-2">Open Food Facts ({online.length})</div>
+                  <div className="text-[12px] font-bold text-neutral-400 px-1 pt-2">Open Food Facts ({online.length})</div>
                   {online.length === 0 && <p className="text-xs text-neutral-400 px-1">Nessun prodotto trovato.</p>}
                   {online.map((r) =>
                     foodRow(r.food, [plausibilityWarnings(r.food).length && '⚠ valori da controllare', r.italy && 'venduto in Italia', r.missing.length ? `mancano ${r.missing.join(', ')}` : '', r.food.pieceWeight ? `porzione ${r.food.pieceWeight}g` : ''].filter(Boolean).join(' · '), () => openResult(r)),
                   )}
-                  <p className="text-[10px] text-neutral-400 px-1">Dati prodotti: Open Food Facts, licenza ODbL.</p>
+                  <p className="text-[12px] text-neutral-400 px-1">Dati prodotti: Open Food Facts, licenza ODbL.</p>
                 </>
               )}
             </div>
@@ -323,11 +323,11 @@ export function MealSheet({ meal, day, dayLabel, items, data, onAdd, onAddItems,
                   {busy ? 'Cerco…' : 'Cerca'}
                 </button>
               </div>
-              <p className="text-[10px] text-neutral-400">Dati prodotti: Open Food Facts, licenza ODbL.</p>
+              <p className="text-[12px] text-neutral-400">Dati prodotti: Open Food Facts, licenza ODbL.</p>
             </div>
           )}
 
-          <button onClick={() => setReview({food:emptyFood(),missing:[],title:'Nuovo alimento'})} className="text-xs font-bold text-blue-500 py-2">Crea alimento manualmente</button>
+          <button onClick={() => setReview({food:emptyFood(),missing:[],title:'Nuovo alimento'})} className="text-[15px] font-bold text-blue-500 py-2">Crea alimento manualmente</button>
 
         </section>}
       </div>

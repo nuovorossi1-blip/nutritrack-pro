@@ -55,10 +55,10 @@ export function PortionEditor({ food: originalFood, initial, confirmLabel, onCon
             <p className="text-xs text-neutral-400">
               {food.brand ? `${food.brand} · ` : ''}per 100g{foodPreparation(food) === 'cooked' ? ' da cotto' : foodPreparation(food) === 'raw' ? ' a crudo' : ''}: {food.kcal} kcal · C {food.carbs} · P {food.pro} · G {food.fats}
             </p>
-            {food.nutritionReference && <a href={food.nutritionReference.url} target="_blank" rel="noreferrer" className="text-[11px] underline text-blue-600 dark:text-gold-400">Fonte: {food.nutritionReference.label}</a>}
-            {food.usda && <a href={food.usda.url} target="_blank" rel="noreferrer" className="text-[11px] underline text-blue-600 dark:text-gold-400">Fonte: USDA FoodData Central</a>}
+            {food.nutritionReference && <a href={food.nutritionReference.url} target="_blank" rel="noreferrer" className="text-[12px] underline text-blue-600 dark:text-gold-400">Fonte: {food.nutritionReference.label}</a>}
+            {food.usda && <a href={food.usda.url} target="_blank" rel="noreferrer" className="text-[12px] underline text-blue-600 dark:text-gold-400">Fonte: USDA FoodData Central</a>}
             {onEditFood && (
-              <button onClick={() => onEditFood(food,p)} className="text-[11px] font-bold text-blue-600 dark:text-gold-400 mt-0.5">
+              <button onClick={() => onEditFood(food,p)} className="text-[12px] font-bold text-blue-600 dark:text-gold-400 mt-0.5">
                 {plausibilityWarnings(food).length ? '⚠ Valori da controllare: correggi' : 'Correggi i valori per 100 g'}
               </button>
             )}
@@ -100,7 +100,7 @@ export function PortionEditor({ food: originalFood, initial, confirmLabel, onCon
                 Pesato cotto
               </button>
             </div>
-            {p.cooked && <p className="text-[11px] text-gold-700 dark:text-gold-400 mt-1.5">Conversione stimata: la resa cambia con alimento e cottura. Olio e condimenti vanno aggiunti separatamente.</p>}
+            {p.cooked && <p className="text-[12px] text-gold-700 dark:text-gold-400 mt-1.5">Conversione stimata: la resa cambia con alimento e cottura. Olio e condimenti vanno aggiunti separatamente.</p>}
           </div>
         ) : null}
 

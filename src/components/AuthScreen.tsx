@@ -180,7 +180,7 @@ export function AuthScreen({ recovery, onPasswordChanged }: Props) {
             {(mode === 'registrati' || mode === 'dimenticata') && <button onClick={() => setMode('accedi')}>Hai già un account? Accedi</button>}
           </div>
         </section>
-        <p className="text-center text-[11px] text-neutral-400">
+        <p className="text-center text-[12px] text-neutral-400">
           <button onClick={() => setLegal('privacy')} className="underline">
             Privacy
           </button>{' '}

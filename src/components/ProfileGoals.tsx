@@ -43,7 +43,7 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
   const setMacro = (k: MacroKey, n: number) => changeGoals({ ...g, [k]: n });
   const num = (key: 'weight' | 'height', label: string) => (
     <label className="block">
-      <span className="text-[11px] font-bold text-neutral-500">{label}</span>
+      <span className="text-[12px] font-bold text-neutral-500">{label}</span>
       <NumberInput value={p[key] || undefined} onChange={(n) => setP({ ...p, [key]: n ?? 0 })} className={input} />
     </label>
   );
@@ -54,16 +54,16 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
       <section className="space-y-2">
         <h4 className="text-sm font-extrabold">Il tuo profilo</h4>
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Nome</span>
+          <span className="text-[12px] font-bold text-neutral-500">Nome</span>
           <input autoComplete="given-name" maxLength={80} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} className={input} />
         </label>
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Data di nascita</span>
+          <span className="text-[12px] font-bold text-neutral-500">Data di nascita</span>
           <input type="date" autoComplete="bday" max={todayISO()} value={p.birthDate || ''}
             onChange={(e) => setP({ ...p, birthDate: e.target.value, age: ageFromBirthDate(e.target.value) ?? 0 })}
             className={`${input} min-w-0`} />
         </label>
-        {!p.birthDate && profile?.age ? <p className="text-[11px] text-neutral-500">Età salvata: {profile.age} anni. Puoi aggiungere la data di nascita per aggiornarla automaticamente.</p> : null}
+        {!p.birthDate && profile?.age ? <p className="text-[12px] text-neutral-500">Età salvata: {profile.age} anni. Puoi aggiungere la data di nascita per aggiornarla automaticamente.</p> : null}
         {p.birthDate && ageFromBirthDate(p.birthDate) === null && <p role="alert" className="text-xs text-red-500">Inserisci una data di nascita valida.</p>}
         <div role="group" aria-label="Sesso" className="flex gap-1.5">
           <button aria-pressed={sexChosen && p.sex === 'M'} className={chip(sexChosen && p.sex === 'M')} onClick={() => { setP({ ...p, sex: 'M' }); setSexChosen(true); }}>
@@ -78,7 +78,7 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
           {num('height', 'Altezza (cm)')}
         </div>
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Attività</span>
+          <span className="text-[12px] font-bold text-neutral-500">Attività</span>
           <select value={activityChosen ? p.activity : ''} onChange={(e) => { setP({ ...p, activity: e.target.value as Profile['activity'] }); setActivityChosen(true); }} className={input}>
             <option value="" disabled>Scegli il livello di attività</option>
             {ACTIVITIES.map((a) => (
@@ -90,7 +90,7 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
         </label>
         {p.activity === 'altro' && (
           <label className="block">
-            <span className="text-[11px] font-bold text-neutral-500">Il tuo mantenimento (kcal al giorno)</span>
+            <span className="text-[12px] font-bold text-neutral-500">Il tuo mantenimento (kcal al giorno)</span>
             <NumberInput decimals={false} value={p.customTdee} onChange={(n) => setP({ ...p, customTdee: n })} className={input} />
           </label>
         )}
@@ -105,7 +105,7 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
               <div>
                 Mantenimento stimato (TDEE): <b className="text-blue-600 dark:text-gold-400">{maintenance} kcal</b>
               </div>
-              <div className="text-[11px] text-neutral-500 mt-1">Stima (formula Mifflin-St Jeor × attività): controlla il peso per qualche settimana e correggi.</div>
+              <div className="text-[12px] text-neutral-500 mt-1">Stima (formula Mifflin-St Jeor × attività): controlla il peso per qualche settimana e correggi.</div>
             </>
           ) : (
             <span className="text-neutral-500">Completa data di nascita, sesso, peso, altezza e attività per stimare il tuo fabbisogno.</span>
@@ -119,7 +119,7 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
           {PLANS.map((pl) => (
             <button key={pl.key} aria-pressed={g.plan === pl.key} className={chip(g.plan === pl.key)} onClick={() => choosePlan(pl.key)}>
               {pl.label}
-              {maintenance ? <span className="block text-[10px] font-semibold opacity-80">{planKcal(maintenance, pl.key)} kcal</span> : null}
+              {maintenance ? <span className="block text-[12px] font-semibold opacity-80">{planKcal(maintenance, pl.key)} kcal</span> : null}
             </button>
           ))}
         </div>
@@ -131,17 +131,17 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
           </div>
         ) : <>
         <label className="block">
-          <span className="text-[11px] font-bold text-neutral-500">Calorie al giorno (puoi cambiarle: i macro si adeguano)</span>
+          <span className="text-[12px] font-bold text-neutral-500">Calorie al giorno (puoi cambiarle: i macro si adeguano)</span>
           <NumberInput decimals={false} value={g.kcal || undefined} onChange={(n) => changeGoals({ ...g, kcal: n ?? 0 })} className={input} />
         </label>
-        <p className="text-[11px] text-neutral-500">Scrivi due macro e scegli quale calcolare dalle calorie («auto»).</p>
+        <p className="text-[12px] text-neutral-500">Scrivi due macro e scegli quale calcolare dalle calorie («auto»).</p>
         <div className="grid grid-cols-3 gap-2">
           {MACROS.map((m) => {
             const isAuto = auto === m.key;
             const pct = g.kcal > 0 ? Math.round(((g[m.key] * KCAL_PER_G[m.key]) / g.kcal) * 100) : 0;
             return (
               <div key={m.key} className={`rounded-2xl p-2 border ${isAuto ? 'border-blue-400 bg-blue-50/60 dark:bg-blue-950/30' : 'border-neutral-200 dark:border-neutral-700'}`}>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-neutral-500">
+                <div className="flex items-center gap-1 text-[12px] font-bold text-neutral-500">
                   <span className={`w-2 h-2 rounded-full ${m.color}`} /> {m.label}
                 </div>
                 {isAuto ? (
@@ -149,10 +149,10 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
                 ) : (
                   <NumberInput decimals={false} value={g[m.key]} onChange={(n) => setMacro(m.key, n ?? 0)} className={input} />
                 )}
-                <div className="text-[10px] text-neutral-400">
+                <div className="text-[12px] text-neutral-400">
                   {pct}% · {Math.round(g[m.key] * KCAL_PER_G[m.key])} kcal
                 </div>
-                <button onClick={() => changeGoals({ ...g, auto: m.key })} className={`mt-1 w-full text-[10px] font-bold rounded-lg py-1 ${isAuto ? 'bg-blu text-white' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'}`}>
+                <button onClick={() => changeGoals({ ...g, auto: m.key })} className={`mt-1 w-full text-[12px] font-bold rounded-lg py-1 ${isAuto ? 'bg-blu text-white' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'}`}>
                   {isAuto ? 'auto' : 'calcola questo'}
                 </button>
               </div>
@@ -160,7 +160,7 @@ export function ProfileGoals({ profile, goals, onSave, onboarding = false, savin
           })}
         </div>
         {gap < -5 && <p className="text-xs font-semibold text-red-500">Gli altri due macro da soli superano le calorie di {-gap} kcal: abbassali o alza le calorie.</p>}
-        {p.weight > 0 && <p className="text-[11px] text-neutral-500">Proteine: {(g.pro / p.weight).toFixed(1)} g per kg di peso.</p>}
+        {p.weight > 0 && <p className="text-[12px] text-neutral-500">Proteine: {(g.pro / p.weight).toFixed(1)} g per kg di peso.</p>}
         </>}
       </section>
 

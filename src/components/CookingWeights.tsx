@@ -19,7 +19,7 @@ export function CookingWeights({ food, portion, onChange }: { food: Food; portio
         <label className="text-xs">Totale crudo (g)<NumberInput ariaLabel="Totale crudo (g)" value={weights.raw || undefined} onChange={(raw) => onChange({...portion, cooked: true, cookingYield: {...weights, raw: raw ?? 0}})} className="w-full mt-1 p-3 bg-white dark:bg-neutral-900" /></label>
         <label className="text-xs">Totale cotto (g)<NumberInput ariaLabel="Totale cotto (g)" value={weights.cooked || undefined} onChange={(cooked) => onChange({...portion, cooked: true, cookingYield: {...weights, cooked: cooked ?? 0}})} className="w-full mt-1 p-3 bg-white dark:bg-neutral-900" /></label>
       </div>
-      <p className="text-[11px] text-neutral-500">Ripartizione dei valori a crudo in base al peso. Eventuali grassi o succhi persi non sono misurati; aggiungi olio e altri ingredienti separatamente.</p>
+      <p className="text-[12px] text-neutral-500">Ripartizione dei valori a crudo in base al peso. Eventuali grassi o succhi persi non sono misurati; aggiungi olio e altri ingredienti separatamente.</p>
     </fieldset>}
   </div>;
 }
