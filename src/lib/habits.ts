@@ -1,4 +1,5 @@
 import type { AppData, Food, Habit, MealKey } from '../types';
+import { fixImportedPortions } from './importedPortions';
 
 export interface HabitsFile {
   kind: 'nutritrack-abituali';
@@ -33,11 +34,11 @@ export function mergeHabits(d: AppData, f: HabitsFile): { data: AppData; addedFo
   }
   const habitCount = Object.values(f.habits).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
   return {
-    data: {
+    data: fixImportedPortions({
       ...d,
       foods: [...d.foods, ...added],
       habits: { ...d.habits, ...f.habits },
-    },
+    }),
     addedFoods: added.length,
     habitCount,
   };

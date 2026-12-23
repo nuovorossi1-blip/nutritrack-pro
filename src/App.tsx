@@ -9,7 +9,7 @@ import { MEALS } from './types';
 import { buildItem, newId, sumMacros, type Portion } from './lib/nutrition';
 import { getDay, useAppData, useToday, withDay } from './lib/store';
 import { longLabel } from './lib/dates';
-import { mealFromText, normalize, parseFoodText, unknownWords, type ParsedEntry } from './lib/parser';
+import { needsStateCheck, normalize, parseFoodText, splitMeals, unknownWords, type MealPart, type ParsedEntry } from './lib/parser';
 import { aiEntries, askAi } from './lib/ai';
 import { DayStrip } from './components/DayStrip';
 import { Summary } from './components/Summary';
@@ -25,6 +25,7 @@ import { CompleteDay } from './components/CompleteDay';
 import { CLEAN_NEW_IDS } from './data/cleanFoods';
 import { chiudiAvvio } from './lib/avvio';
 import { mergeHabits } from './lib/habits';
+import { fixImportedPortions } from './lib/importedPortions';
 
 interface Toast {
   id: number;
@@ -85,6 +86,8 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
   }, [data.dark]);
 
   useEffect(() => chiudiAvvio(), []);
+  // Una volta per apertura: porzioni degli alimenti importati (il salvataggio cloud le invia).
+  useEffect(() => update(fixImportedPortions), []);
 
   const toast = (msg: string, error = false, action?: Toast['action'], duration = error ? 6000 : action ? 7000 : 2000) => {
     const id = Date.now() + Math.random();
@@ -102,19 +105,45 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
       return withDay(d, selected, { ...log, [meal]: fn(log[meal]) });
     });
 
-  const [quick, setQuick] = useState<{ entries: ParsedEntry[]; meal: MealKey | null; ai?: boolean } | null>(null);
+  const [quick, setQuick] = useState<{ entries: ParsedEntry[]; meal: MealKey | null; ai?: boolean; multi?: boolean } | null>(null);
 
   // Mai aggiungere alla cieca: pasto e quantita' si confermano nel riquadro.
   const [thinking, setThinking] = useState(false);
 
+  const breadUnclear = (input: string, entries: ParsedEntry[]) =>
+    entries.some((entry) => entry.food.id === 'f16') && !/\bsegale\b/.test(normalize(input));
+  const askBread = () => toast('Quale pane? Specifica bianco, casereccio o integrale.', true);
+
+  // Piu' pasti nella stessa frase: ogni pezzo si legge da solo e si conferma sempre.
+  const addMeals = async (parts: MealPart[], foods: Food[]) => {
+    const local = parts.map((p) => parseFoodText(p.text, foods));
+    if (parts.some((p, i) => breadUnclear(p.text, local[i]))) return askBread();
+    const needsAi = parts.map((p) => unknownWords(p.text, foods).length > 0);
+    const ai = needsAi.some(Boolean);
+    if (ai) setThinking(true);
+    try {
+      const lists = await Promise.all(parts.map(async (p, i) => (needsAi[i] ? aiEntries(await askAi(p.text), foods) : local[i])));
+      const empty = lists.findIndex((l) => !l.length);
+      if (empty >= 0) return toast(`Non ho capito: "${parts[empty].text}". Nessun alimento aggiunto.`, true);
+      const entries = lists.flatMap((l, i) => l.map((e) => ({ ...e, meal: parts[i].meal })));
+      setQuick({ entries, meal: null, ai, multi: true });
+    } catch (e) {
+      toast(`${(e as Error).message}. Nessun alimento aggiunto: riprova.`, true);
+    } finally {
+      if (ai) setThinking(false);
+    }
+  };
+
   const addQuick = async (input = text) => {
     if (!input.trim() || thinking) return;
     const foods = recognitionFoods(data);
+    const parts = splitMeals(input);
+    // Un pezzo solo ma ripulito e senza pasto: la frase ne nomina due e non si sa quale vale.
+    if (parts.length > 1 || (parts[0].meal === null && parts[0].text !== input)) return addMeals(parts, foods);
     const entries = parseFoodText(input, foods);
-    const meal = mealFromText(input);
-    if (entries.some((entry) => entry.food.id === 'f16') && !/\bsegale\b/.test(normalize(input))) {
-      return toast('Quale pane? Specifica bianco, casereccio o integrale.', true);
-    }
+    // Con un solo pezzo e' il pasto della frase; null anche quando e' ambiguo.
+    const meal = parts[0].meal;
+    if (breadUnclear(input, entries)) return askBread();
     // Frase completa: anche l'AI puo' inserire direttamente, con Annulla.
     if (unknownWords(input, foods).length) {
       setThinking(true);
@@ -124,7 +153,7 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
         if (!aiList.length) return toast('Alimento non riconosciuto: nessuna voce aggiunta.', true);
         const complete = meal && aiList.every((e) => e.qtyGiven && e.portion.qty > 0 && !plausibilityWarnings(e.food).length)
           && r.alimenti.every((a) => a.proteine_100g !== null && a.carboidrati_100g !== null && a.grassi_100g !== null);
-        if (complete) return confirmQuick(aiList, meal, true);
+        if (complete && !aiList.some(needsStateCheck)) return confirmQuick(aiList, meal, true);
         return setQuick({ entries: aiList, meal: meal || r.pasto, ai: true });
       } catch (e) {
         return toast(`${(e as Error).message}. Nessun alimento aggiunto: riprova.`, true);
@@ -134,7 +163,7 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
     }
     if (!entries.length) return toast('Alimento non riconosciuto. Prova: "200g di pasta cotta a pranzo"', true);
     // Frase completa (pasto e tutte le quantita'): si aggiunge subito, con "Annulla".
-    if (meal && entries.every((e) => e.qtyGiven)) confirmQuick(entries, meal, true);
+    if (meal && entries.every((e) => e.qtyGiven) && !entries.some(needsStateCheck)) confirmQuick(entries, meal, true);
     else setQuick({ entries, meal });
   };
 
@@ -171,22 +200,33 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
     // Alimenti nuovi letti dall'AI: salvati, cosi' la prossima volta si riconoscono senza AI.
     const fresh = entries.map((e) => e.food).filter((f) => f.source === 'ai');
     if (fresh.length) update((d) => ({ ...d, foods: [...fresh, ...d.foods.filter((x) => !fresh.some((f) => f.id === x.id))] }));
-    const items = entries.map((e) => buildItem(e.food, e.portion));
+    // Le voci con un loro pasto (frase con piu' pasti) vanno ognuna al suo; le altre a quello indicato.
+    const multi = entries.some((e) => e.meal);
+    const added = entries.map((e) => ({ meal: e.meal || meal, item: buildItem(e.food, e.portion) }));
+    const items = added.map((a) => a.item);
     const day = selected;
-    setMeal(meal, (l) => [...l, ...items]);
+    update((d) => {
+      const log = { ...getDay(d, day) };
+      for (const a of added) log[a.meal] = [...log[a.meal], a.item];
+      return withDay(d, day, log);
+    });
     setQuick(null);
     setText('');
     const ids = new Set(items.map((i) => i.id));
     const undo = () =>
       update((d) => {
-        const log = getDay(d, day);
-        return withDay(d, day, { ...log, [meal]: log[meal].filter((i) => !ids.has(i.id)) });
+        const log = { ...getDay(d, day) };
+        for (const m of MEALS) log[m.key] = log[m.key].filter((i) => !ids.has(i.id));
+        return withDay(d, day, log);
       });
+    const canUndo = undoable || multi;
     toast(
-      `Aggiunto a ${MEALS.find((m) => m.key === meal)!.label}: ${items.map((i) => `${i.name} ${i.label}`).join(' + ')}${entries.some((e) => e.food.source === 'ai') ? ' · stima AI' : ''}`,
+      multi
+        ? `Aggiunti ${items.length} alimenti: ${MEALS.filter((m) => added.some((a) => a.meal === m.key)).map((m) => m.label).join(', ')}`
+        : `Aggiunto a ${MEALS.find((m) => m.key === meal)!.label}: ${items.map((i) => `${i.name} ${i.label}`).join(' + ')}${entries.some((e) => e.food.source === 'ai') ? ' · stima AI' : ''}`,
       false,
-      undoable ? { label: 'Annulla', run: undo } : undefined,
-      2000,
+      canUndo ? { label: 'Annulla', run: undo } : undefined,
+      canUndo ? 7000 : 2000,
     );
   }
 
@@ -364,8 +404,8 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
           }}
         />
       )}
-      {quick && <QuickConfirm entries={quick.entries} meal={quick.meal} ai={quick.ai} dayLabel={longLabel(selected)} onClose={() => setQuick(null)} onConfirm={confirmQuick} />}
-      {settings && <SettingsModal data={data} email={email} userId={userId} onLogout={onLogout} toast={toast} onClose={() => setSettings(false)} onSaveProfile={(profile, goals) => update((d) => ({ ...d, profile, goals }))} onImport={(d) => update(() => d)} onImportHabits={(f) => { const r = mergeHabits(data, f); update(() => r.data); toast(`Abituali importati: ${r.habitCount} voci, ${r.addedFoods} alimenti nuovi`); }} />}
+      {quick && <QuickConfirm entries={quick.entries} meal={quick.meal} ai={quick.ai} multi={quick.multi} dayLabel={longLabel(selected)} onClose={() => setQuick(null)} onConfirm={confirmQuick} />}
+      {settings && <SettingsModal data={data} email={email} userId={userId} onLogout={onLogout} toast={toast} onClose={() => setSettings(false)} onSaveProfile={(profile, goals) => update((d) => ({ ...d, profile, goals }))} onImport={(d) => update(() => fixImportedPortions(d))} onImportHabits={(f) => { const r = mergeHabits(data, f); update(() => r.data); toast(`Abituali importati: ${r.habitCount} voci, ${r.addedFoods} alimenti nuovi`); }} />}
 
       <div className="app-toasts fixed inset-x-0 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4">
         {toasts.map((t) => (

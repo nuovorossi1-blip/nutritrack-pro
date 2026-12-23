@@ -4,7 +4,7 @@
 > qui. Va **aggiornato** a ogni sessione di lavoro, non accodato all'infinito.
 > L'identità del progetto e il percorso di AI-OS stanno in `AIOS_PROJECT.json`.
 
-**Ultimo aggiornamento:** 2026-11-26 - Codex GPT-6 (contratto F2-fix2)
+**Ultimo aggiornamento:** 2026-12-23 - Claude Opus 5.6 (pezzi importati, più pasti per frase, barra microfono)
 
 ### Correzione F2-fix2 (26/11/2026)
 
@@ -348,3 +348,25 @@ installazione e scope workflow ancora aperti.
 - Import: Impostazioni › "Importa abituali" da file JSON `{ kind: 'nutritrack-abituali', version: 1, foods: Food[], habits }`: AGGIUNGE gli alimenti mancanti (per id) e sostituisce solo gli abituali; non tocca giorni, profilo, obiettivi.
 - Fasi: A) codice (Hydrogen, contratto 9) – prova: tsc, test nuovi, build. B) file JSON 79 alimenti (Sonnet, contratto 10) – prova: kcal per porzione = Yazio ±2. C) pubblicazione Vercel unica, file nel Download del telefono, import, foto.
 - Rischi: import che sovrascrive dati (evitato: solo merge); macro dei prodotti di marca stimate (segnate approximate).
+
+## Piano 23/12/2026: pezzi degli alimenti importati e microfono (ok utente: "Sistemiamo tutto")
+- Obiettivo: "4 fette biscottate" = 28 g (1 fetta = 7 g) e microfono come una chat vocale: tocco (resta acceso, ritocco ferma) o pressione (rilascio ferma), testo scritto nel campo.
+- Cause: l'import Yazio ha perso il peso dei pezzi (era in `yazio-frequenti.md`); un numero senza "g" diventava grammi ("2 uova" = 2 g); singolare non riconosciuto; il riconoscitore si chiude alla prima pausa.
+- Si costruisce: `src/lib/importedPortions.ts` (pesi e correzione dei dati gia' importati), parser, `foodChoices`, `src/lib/dictation.ts` (motore), `VoiceInput.tsx`. NON si costruisce: trascrizione sul server, APK nuovo, modifiche allo storico dei pasti.
+- Fasi: A) dati/parser, B) voce (scrittori Sonnet in parallelo), C) controllo del capo + rilettura Neon + foto 412 px, D) copia sul PC; Vercel solo se l'utente lo chiede (l'APK carica la pagina da li').
+- Rischi: sovrascrivere pesi scelti dall'utente (si tocca solo chi non ha peso); parole perse nel riavvio del riconoscitore; suono a ogni riavvio.
+- Decisioni: anche le integrali Mulino Bianco valgono 7 g a fetta (utente, 23/12/2026; Yazio diceva 8).
+- Decisione utente 23/12/2026: SI a UNA pubblicazione su Vercel, a lavoro finito e controllato.
+- Aggiunta 23/12 (domanda utente): piu pasti nella stessa frase ("2 uova a colazione poi 60 g riso a pranzo..."): prima tutto finiva nel primo pasto; ora si divide per pasto e si apre sempre il riquadro di controllo, con crudo/cotto (contratto 10).
+- Regola utente 23/12: il pasto detto vale finche non se ne nomina un altro ("riso a pranzo e poi pollo e poi spuntino mela" = riso e pollo a pranzo, mela spuntino).
+- Richiesta utente 23/12 (foto app Claude): in registrazione barra X, puntini che scorrono, quadrato (ferma e trascrive), freccia (ferma e inserisce); contratto 11. Prima di pubblicare mostrargli la foto.
+- Fatto (23/12): contratti 8-11 scritti da Sonnet, controllati da Opus, riletti da Neon (tre difetti finali corretti: "0,5 kg" letto 5 kg, "al forno" perso, due pasti senza confine). 134 test, server 37, tsc e build ok; prove in Edge a 412/360 px con voce simulata. Ritorno indietro: pubblicazione Vercel del commit 050569a.
+- Decisione utente 23/12: barra microfono approvata sull'immagine; il pulsante grande "Inserisci" (scelta del 16/10) e' sostituito dalla freccia.
+- Da provare sul telefono: voce vera, suono e parole perse alle pause, permesso microfono.
+
+### Controlli (23/12/2026)
+1. Avvio: `fixImportedPortions` parte a ogni apertura dell'app, all'import abituali e al ripristino; il microfono solo con un tocco.
+2. Verifica: test automatici sulla logica; nessuno controlla da solo la qualita' della voce.
+3. Fallimento: salvataggio cloud fallito = stato "errore" in alto; errore voce = avviso. I pasti gia' registrati sbagliati NON vengono corretti.
+4. Spegnimento: il microfono si ferma con quadrato, X, uscita dall'app, 3 silenzi o 120 s. La correzione dei pesi non ha interruttore: si annulla tornando al commit precedente, ma i pesi gia' salvati restano.
+5. Casi scomodi: iPhone/Safari puo' rifiutare il riavvio del riconoscitore dopo una pausa (non provato); i puntini non sono il volume vero.

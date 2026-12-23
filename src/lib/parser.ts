@@ -1,5 +1,5 @@
 import type { Food, MealKey, QtyMode } from '../types';
-import type { Portion } from './nutrition';
+import { foodPreparation, type Portion } from './nutrition';
 
 // Inserimento a parole: riconoscimento per parole chiave, nessuna AI.
 // Ogni regola confronta le PAROLE intere (non pezzi di parola): cosi'
@@ -61,18 +61,34 @@ export interface ParsedEntry {
   portion: Portion;
   /** false se nella frase non c'e' nessuna quantita': va chiesta, non inventata. */
   qtyGiven: boolean;
+  /** Pasto della voce, solo quando la frase ha piu' pasti. */
+  meal?: MealKey | null;
+  /** true se nella frase c'e' scritto crudo o cotto per questo alimento. */
+  stateGiven?: boolean;
+}
+
+/** Peso che cambia molto fra crudo e cotto e stato non detto: va chiesto. */
+export function needsStateCheck(e: ParsedEntry): boolean {
+  const factor = e.food.cookedFactor;
+  if (!factor || foodPreparation(e.food) === 'cooked' || e.stateGiven) return false;
+  const grams = e.portion.mode === 'pieces' ? e.portion.qty * (e.food.pieceWeight || 0) : e.portion.qty;
+  return (factor > 1.5 && grams >= 180) || (factor < 1 && e.portion.mode === 'pieces');
 }
 
 const GRAM_UNITS: Record<string, number> = { g: 1, gr: 1, grammo: 1, grammi: 1, ml: 1, kg: 1000, chili: 1000 };
 
 type Token =
-  | { kind: 'food'; food: Food; rule?: Rule }
+  | { kind: 'food'; food: Food; rule?: Rule; stated?: boolean }
   | { kind: 'qty'; value: number; grams: boolean }
   | { kind: 'unit' }
   | { kind: 'cooked' }
+  | { kind: 'raw' }
   | { kind: 'word' };
 
-const SEP = /\s+e\s+|\s+con\s+|,|\+|;|\s+poi\s+/;
+const RAW = /^crud[oaie]$/;
+const isStateWord = (w: string) => RAW.test(w) || COOKED.test(w);
+
+const SEP = /\s+e\s+|\s+con\s+|(?<!\d),|,(?!\d)|\+|;|\s+poi\s+/;
 
 /**
  * Nomi salvati che contengono "e"/"con" ("pizza tonno e cipolle", "panino prosciutto e formaggio"):
@@ -146,13 +162,19 @@ function tokenize(chunk: string, foods: Food[], held?: Map<string, Food>): Token
       } else out.push({ kind: 'qty', value: NUMBER_WORDS[w], grams: false });
       continue;
     }
+    if (w === 'al' && words[i + 1] === 'forno') {
+      out.push({ kind: 'cooked' });
+      i++;
+      continue;
+    }
     const hit = foodAt(words, i, foods, held);
     if (hit) {
-      out.push({ kind: 'food', food: hit.food, rule: hit.rule });
+      // "riso cotto" come nome o alias: lo stato e' stato detto anche se fa parte del nome.
+      out.push({ kind: 'food', food: hit.food, rule: hit.rule, stated: words.slice(i, i + hit.len).some(isStateWord) });
       i += hit.len - 1;
       continue;
     }
-    out.push({ kind: UNIT_WORDS.test(w) ? 'unit' : COOKED.test(w) ? 'cooked' : 'word' });
+    out.push({ kind: UNIT_WORDS.test(w) ? 'unit' : COOKED.test(w) ? 'cooked' : RAW.test(w) ? 'raw' : 'word' });
   }
   return out;
 }
@@ -179,10 +201,11 @@ export function parseFoodText(text: string, foods: Food[]): ParsedEntry[] {
       const pw = t.food.pieceWeight;
       let portion: Portion;
       if (qty?.grams) portion = { mode: 'grams', qty: qty.value, cooked };
-      else if (qty && !pw && (unit || (qty.value <= 10 && ['frutta', 'verdure'].includes(t.food.category || '')))) portion = { mode: 'grams', qty: 0, cooked };
+      else if (qty && !pw && (unit || qty.value <= 10)) portion = { mode: 'grams', qty: 0, cooked };
       else if (qty) portion = pw && (unit || t.rule?.mode === 'pieces' || qty.value <= 10) ? { mode: 'pieces', qty: qty.value, cooked } : { mode: 'grams', qty: qty.value, cooked };
       else portion = { mode: pw && (unit || t.rule?.mode === 'pieces') ? 'pieces' : 'grams', qty: 0, cooked };
-      out.push({ food: t.food, portion, qtyGiven: !!qty && portion.qty > 0 });
+      const stateGiven = !!t.stated || mine.some((x) => x.kind === 'cooked' || x.kind === 'raw');
+      out.push({ food: t.food, portion, qtyGiven: !!qty && portion.qty > 0, stateGiven });
     }
   }
   return out;
@@ -206,14 +229,129 @@ export function unknownWords(text: string, foods: Food[]): string[] {
     const words = chunk.match(/\d+(?:[.,]\d+)?|[a-z]+|%/g) || [];
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
-      if (!/^[a-z]{3,}$/.test(w) || NOT_FOOD.has(w) || NUMBER_WORDS[w] !== undefined || COOKED.test(w) || UNIT_WORDS.test(w)) continue;
+      if (w === 'al' && words[i + 1] === 'forno') {
+        i++;
+        continue;
+      }
+      if (!/^[a-z]{3,}$/.test(w) || NUMBER_WORDS[w] !== undefined || isStateWord(w)) continue;
+      // Prima gli alimenti: "fette biscottate" inizia con una parola di unita' ma e' un nome.
       const hit = foodAt(words, i, foods, held);
       if (hit) {
         i += hit.len - 1;
         continue;
       }
+      if (NOT_FOOD.has(w) || UNIT_WORDS.test(w)) continue;
       out.push(w);
     }
   }
   return out;
+}
+
+export interface MealPart {
+  text: string;
+  meal: MealKey | null;
+}
+
+const MEAL_MARKER = /(?<![a-z])(?:(?:a|per|come|di|al|allo|alla|nello|nella)\s+)?(colazion[ei]|pranz[oi]|cen[ae]|spuntin[oi]|merend[ae]|snack)(?![a-z])/g;
+/** Parole che da sole non sono ne' un alimento ne' una quantita'. */
+const FILLER = new Set(
+  'oggi ieri stamattina stasera stanotte sera mattina pomeriggio ho hai abbiamo mangiato mangiata mangiati mangiate bevuto bevuta preso presa fatto fatta poi e ed dopo invece mentre anche allora a per come di d al allo alla nel nello nella il lo la l'.split(' '),
+);
+const EDGE_START = /^(?:[\s,;.:]+|(?:e|poi|dopo|invece|mentre)(?![\p{L}\d]))+/iu;
+const EDGE_END = /(?:[\s,;.:]+|(?<![\p{L}\d])(?:e|poi|dopo|invece|mentre))+$/iu;
+const trimPart = (text: string) => text.replace(EDGE_START, '').replace(EDGE_END, '');
+
+const words = (text: string) => normalize(text).match(/\d+|[a-z]+/g) || [];
+// "cotta" o "al forno" da soli non sono un alimento: restano col pezzo prima.
+const hasContent = (text: string) => words(text).some((w) => !FILLER.has(w) && !isStateWord(w) && w !== 'forno');
+
+/** Parole di pasto con la posizione nel testo originale (normalize puo' accorciarlo). */
+function mealMarkers(text: string): { start: number; end: number; meal: MealKey }[] {
+  let plain = '';
+  const from: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    for (const c of normalize(text[i])) {
+      plain += c;
+      from.push(i);
+    }
+  }
+  return Array.from(plain.matchAll(MEAL_MARKER), (m) => ({
+    start: from[m.index!],
+    end: from[m.index! + m[0].length - 1] + 1,
+    meal: mealFromText(m[1])!,
+  }));
+}
+
+type Mark = ReturnType<typeof mealMarkers>[number];
+
+// Confini forti fra una clausola e l'altra (mai dentro i numeri decimali).
+const BOUNDARY = /(?<![\p{L}\d])(?:e\s+poi|poi|dopo)(?![\p{L}\d])|;|\n|(?<!\d)[.,]|[.,](?!\d)/giu;
+
+/** Clausole della frase; anche la "e" subito prima di un pasto ne apre una nuova. */
+function clauses(text: string, marks: Mark[]): { start: number; end: number; marks: Mark[] }[] {
+  const cuts = Array.from(text.matchAll(BOUNDARY), (m) => [m.index!, m.index! + m[0].length]);
+  for (const m of marks) {
+    const e = text.slice(0, m.start).match(/(?<![\p{L}\d])e\s+$/iu);
+    if (e) cuts.push([e.index!, m.start]);
+  }
+  cuts.sort((a, b) => a[0] - b[0]);
+  cuts.push([text.length, text.length]);
+  let start = 0;
+  return cuts.map(([end, next]) => {
+    const clause = { start, end: Math.max(start, end), marks: marks.filter((m) => m.start >= start && m.start < end) };
+    start = Math.max(start, next);
+    return clause;
+  });
+}
+
+/**
+ * Divide la frase in un pezzo per pasto; meal null = il pasto va chiesto.
+ * Il pasto detto vale finche' non se ne nomina un altro.
+ */
+export function splitMeals(text: string): MealPart[] {
+  const whole: MealPart[] = [{ text, meal: mealFromText(text) }];
+  const marks = mealMarkers(text);
+  if (new Set(marks.map((m) => m.meal)).size < 2) return whole;
+  const list = clauses(text, marks);
+  const parts: MealPart[] = [];
+  let previous: MealKey | null = null;
+  list.forEach((c, index) => {
+    const slice = (from: number, to: number) => text.slice(from, to);
+    if (!c.marks.length) {
+      // Senza pasto: quello che chiude la clausola seguente, altrimenti quello gia' detto.
+      const next = list.slice(index + 1).find((x) => x.marks.length);
+      const closing = !!next && hasContent(slice(next.start, next.marks[0].start));
+      const meal = closing ? next!.marks[0].meal : (previous ?? next?.marks[0].meal ?? null);
+      parts.push({ text: slice(c.start, c.end), meal });
+      return;
+    }
+    const pieces = [c.start, ...c.marks.map((m) => m.end)].map((from, i) => slice(from, c.marks[i]?.start ?? c.end));
+    const last = c.marks.length;
+    const opens = !hasContent(pieces[0]);
+    const trails = hasContent(pieces[last]);
+    if (last > 1 && !trails) pieces[last - 1] += ` ${pieces.pop()}`;
+    if (last === 1) parts.push({ text: pieces.join(' ').replace(/\s+/g, ' '), meal: c.marks[0].meal });
+    else {
+      pieces.forEach((piece, i) => {
+        let meal: MealKey | null;
+        if (opens) meal = i === 0 || (!trails && i === last - 1) ? null : c.marks[i - 1].meal;
+        else if (!trails) meal = c.marks[i]?.meal ?? null;
+        else meal = i === 0 ? c.marks[0].meal : i === last ? c.marks[last - 1].meal : null;
+        parts.push({ text: piece, meal });
+      });
+    }
+    previous = c.marks[last - 1].meal;
+  });
+  const out: MealPart[] = [];
+  for (const p of parts) {
+    const clean = trimPart(p.text.replace(/\s+/g, ' '));
+    const before = out[out.length - 1];
+    if (!hasContent(clean)) {
+      if (before && (words(clean).some(isStateWord) || /\bal\s+forno\b/.test(normalize(clean)))) before.text += ` ${clean}`;
+      continue;
+    }
+    if (before && before.meal === p.meal) before.text += `, ${clean}`;
+    else out.push({ text: clean, meal: p.meal });
+  }
+  return out.length ? out : whole;
 }

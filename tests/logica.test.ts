@@ -14,8 +14,8 @@ describe('giorni', () => {
     expect(addDays('2026-10-31', 1)).toBe('2026-11-01');
     expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
   });
-  it('la barra non va oltre oggi', () => {
-    expect(dayStrip('2026-10-16', '2026-10-16')).toEqual(['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16']);
+  it('la barra mostra due giorni prima e due dopo quello scelto', () => {
+    expect(dayStrip('2026-10-16', '2026-10-16')).toEqual(['2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18']);
     expect(dayStrip('2026-10-01', '2026-10-16')).toEqual(['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03']);
   });
   it('etichette e mezzanotte', () => {

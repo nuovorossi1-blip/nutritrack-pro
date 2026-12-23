@@ -1,11 +1,11 @@
 import { CookingWeights } from './CookingWeights';
 import { useAndroidBack } from '../native/navigation';
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { MealKey } from '../types';
 import { MEALS } from '../types';
 import { foodPreparation, macrosFor, portionLabel, rawGrams, sumMacros } from '../lib/nutrition';
-import type { ParsedEntry } from '../lib/parser';
+import { needsStateCheck, type ParsedEntry } from '../lib/parser';
 import { NumberInput } from './NumberInput';
 import { plausibilityWarnings } from '../lib/plausibility';
 
@@ -16,6 +16,8 @@ interface Props {
   /** Voci lette dall'AI: valori stimati, da controllare. */
   ai?: boolean;
   fixedMeal?: boolean;
+  /** Piu' pasti nella frase: il pasto si sceglie voce per voce. */
+  multi?: boolean;
   dayLabel: string;
   onConfirm: (entries: ParsedEntry[], meal: MealKey) => void;
   onClose: () => void;
@@ -23,7 +25,7 @@ interface Props {
 
 // Riepilogo dell'inserimento a parole: niente viene aggiunto finche' pasto e
 // quantita' non sono chiari.
-export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMeal, dayLabel, onConfirm, onClose }: Props) {
+export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMeal, multi, dayLabel, onConfirm, onClose }: Props) {
   useAndroidBack(onClose);
   const [entries, setEntries] = useState(initial);
   const [meal, setMeal] = useState<MealKey | null>(initialMeal);
@@ -31,6 +33,21 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
   const missingQty = entries.some((e) => rawGrams(e.food, e.portion) <= 0);
   const total = sumMacros(entries.map((e) => macrosFor(e.food, rawGrams(e.food, e.portion))));
   const chip = (active: boolean) => `py-2 rounded-xl text-xs font-bold transition ${active ? 'bg-blu text-white' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'}`;
+
+  const missingMeal = multi ? entries.some((e) => !e.meal) : !meal;
+  // Con piu' pasti: voci raggruppate (prima quelle senza pasto), nell'ordine detto.
+  const groups = multi ? [...new Set(entries.map((e) => e.meal ?? null))].sort((a, b) => Number(!!a) - Number(!!b)) : [];
+  const order = entries.map((_, i) => i);
+  if (multi) order.sort((a, b) => groups.indexOf(entries[a].meal ?? null) - groups.indexOf(entries[b].meal ?? null));
+  const mealChips = (current: MealKey | null | undefined, pick: (m: MealKey) => void, size = '') => (
+    <div className="grid grid-cols-4 gap-1.5">
+      {MEALS.map((m) => (
+        <button key={m.key} onClick={() => pick(m.key)} className={`${chip(current === m.key)} ${size}`}>
+          {m.key === 'spuntini' ? 'Spuntino' : m.label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="safe-sheet-overlay fixed inset-0 z-50 bg-neutral-950/60 flex items-end sm:items-center justify-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -46,23 +63,26 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
           </button>
         </div>
 
-        {fixedMeal ? <p className="text-sm font-bold">{MEALS.find(m => m.key === meal)?.label}</p> : <div>
+        {multi ? null : fixedMeal ? <p className="text-sm font-bold">{MEALS.find(m => m.key === meal)?.label}</p> : <div>
           <div className={`text-xs font-bold mb-1.5 ${meal ? 'text-neutral-500' : 'text-red-500'}`}>{meal ? 'Pasto' : 'In quale pasto?'}</div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {MEALS.map((m) => (
-              <button key={m.key} onClick={() => setMeal(m.key)} className={chip(meal === m.key)}>
-                {m.key === 'spuntini' ? 'Spuntino' : m.label}
-              </button>
-            ))}
-          </div>
+          {mealChips(meal, setMeal)}
         </div>}
 
-        {entries.map((e, i) => {
+        {order.map((i, pos) => {
+          const e = entries[i];
+          const group = e.meal ?? null;
+          const heading = multi && (pos === 0 || (entries[order[pos - 1]].meal ?? null) !== group);
+          const stateMenu = !!e.food.cookedFactor && foodPreparation(e.food) !== 'cooked' && !e.portion.cookingYield;
+          const askState = stateMenu && (needsStateCheck(e) || (!!multi && !e.stateGiven));
           const g = rawGrams(e.food, e.portion);
           const m = macrosFor(e.food, g);
           const pieces = e.portion.mode === 'pieces';
           return (
-            <div key={i} className="rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3 space-y-2">
+            <Fragment key={i}>
+            {heading && (
+              <h4 className={`text-sm font-extrabold ${group ? '' : 'text-red-500'}`}>{group ? MEALS.find((m) => m.key === group)!.label : 'In quale pasto?'}</h4>
+            )}
+            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold">
                   {e.food.name}
@@ -82,6 +102,8 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
                   </button>
                 )}
               </div>
+              {multi && mealChips(e.meal, (m) => set(i, { ...e, meal: m }), 'min-h-[44px]')}
+              {askState && <div className="text-[13px] font-bold">Pesato crudo o cotto?</div>}
               <div className="flex gap-2 items-center">
                 <NumberInput
                   value={e.portion.qty || undefined}
@@ -101,7 +123,7 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
                 ) : (
                   <span className="text-xs font-bold text-neutral-400">grammi</span>
                 )}
-                {e.food.cookedFactor && foodPreparation(e.food) !== 'cooked' && !e.portion.cookingYield ? (
+                {stateMenu ? (
                   <select
                     value={e.portion.cooked ? 'cotto' : 'crudo'}
                     onChange={(ev) => set(i, { ...e, portion: { ...e.portion, cooked: ev.target.value === 'cotto' } })}
@@ -117,16 +139,23 @@ export function QuickConfirm({ entries: initial, meal: initialMeal, ai, fixedMea
                 {g <= 0 ? 'Quantità non indicata: scrivila qui sopra' : `${portionLabel(e.food, e.portion)} · ${m.kcal} kcal · C ${m.carbs} · P ${m.pro} · G ${m.fats}`}
               </div>
             </div>
+            </Fragment>
           );
         })}
 
+        {/* Sempre visibile anche con un elenco lungo. */}
+        <div className="sticky z-10 bg-white dark:bg-neutral-900 pt-2 -bottom-5 -mb-5 pb-5">
         <button
-          disabled={!meal || missingQty || entries.length === 0}
-          onClick={() => meal && onConfirm(entries, meal)}
+          disabled={missingMeal || missingQty || entries.length === 0}
+          onClick={() => {
+            const first = multi ? entries[0]?.meal : meal;
+            if (first) onConfirm(entries, first);
+          }}
           className="add-button w-full bg-blu hover:brightness-110 disabled:opacity-40 text-white font-bold rounded-2xl"
         >
-          {!meal ? 'Scegli il pasto' : missingQty ? 'Indica le quantità' : `Aggiungi a ${MEALS.find((m) => m.key === meal)!.label.toLowerCase()} · ${total.kcal} kcal`}
+          {missingMeal ? 'Scegli il pasto' : missingQty ? 'Indica le quantità' : multi ? `Aggiungi ${entries.length} alimenti · ${total.kcal} kcal` : `Aggiungi a ${MEALS.find((m) => m.key === meal)!.label.toLowerCase()} · ${total.kcal} kcal`}
         </button>
+        </div>
       </div>
     </div>
   );

@@ -154,3 +154,16 @@ input[type='number']::-webkit-inner-spin-button {
   button:not(:disabled) { transition: none; }
   button:not(:disabled):active { transform: none; }
 }
+
+/* Barra di registrazione: puntini che scorrono da destra a sinistra (decorativi, non e' il volume vero). */
+.rec-dots { flex: 1; min-width: 0; height: 24px; overflow: hidden; }
+.rec-dots > div { display: flex; width: 200%; height: 100%; }
+.rec-dots span { display: flex; width: 50%; align-items: center; justify-content: space-around; }
+.rec-dots i { width: 4px; height: 4px; flex: none; border-radius: 9999px; background: currentColor; }
+.rec-dots-on > div { animation: rec-scorri 4s linear infinite; }
+.rec-dots-on i { animation: rec-onda 1.4s ease-in-out infinite; }
+@keyframes rec-scorri { to { transform: translateX(-50%); } }
+@keyframes rec-onda { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(4); } }
+@media (prefers-reduced-motion: reduce) {
+  .rec-dots-on > div, .rec-dots-on i { animation: none; }
+}

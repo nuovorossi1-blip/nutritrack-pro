@@ -6,7 +6,7 @@ const ice: Food={id:'ice',name:'Cornetto panna e cioccolato',brand:'Algida',kcal
 
 describe('voice/text database choices',()=>{
   it('preserves ambiguity and does not assign the weight of one cornetto',()=>{
-    expect(foodRequests('ho mangiato un cornetto',BASE_FOODS)).toEqual([{query:'cornetto'}]);
+    expect(foodRequests('ho mangiato un cornetto',BASE_FOODS)).toEqual([{query:'cornetto',pieces:1}]);
     const matches=matchingFoods('cornetto',[...BASE_FOODS,ice]);
     expect(matches.map(f=>f.id)).toEqual(['common_croissant_butter','ice']);
     expect(matchingFoods('cornetto algida',[...BASE_FOODS,ice]).map(f=>f.id)).toEqual(['ice']);
@@ -14,7 +14,7 @@ describe('voice/text database choices',()=>{
   });
   it('keeps explicit weights and separate lines without estimating portions',()=>{
     expect(foodRequests('100g banana\n50g mela',BASE_FOODS)).toEqual([{query:'banana',grams:100},{query:'mela',grams:50}]);
-    expect(foodRequests('ho mangiato un cornetto e una banana a cena',BASE_FOODS)).toEqual([{query:'cornetto'},{query:'banana'}]);
+    expect(foodRequests('ho mangiato un cornetto e una banana a cena',BASE_FOODS)).toEqual([{query:'cornetto',pieces:1},{query:'banana',pieces:1}]);
     expect(foodRequests('0,15kg salmone',BASE_FOODS)).toEqual([{query:'salmone',grams:150}]);
     expect(foodRequests('100g banana,50g mela',BASE_FOODS)).toHaveLength(2);
   });
