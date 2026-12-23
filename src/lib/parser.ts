@@ -195,7 +195,9 @@ export function parseFoodText(text: string, foods: Food[]): ParsedEntry[] {
     for (const fi of foodIdx) {
       const t = tokens[fi] as Extract<Token, { kind: 'food' }>;
       const mine = tokens.filter((_, i) => i !== fi && tokens[i].kind !== 'food' && owner(i) === fi);
-      const qty = mine.find((x): x is Extract<Token, { kind: 'qty' }> => x.kind === 'qty' && x.value > 0);
+      // Piu' quantita' ("80 due uova"): vale l'ultima prima dell'alimento, altrimenti la prima dopo.
+      const isQty = (x: Token): x is Extract<Token, { kind: 'qty' }> => x.kind === 'qty' && x.value > 0 && mine.includes(x);
+      const qty = tokens.slice(0, fi).reverse().find(isQty) ?? tokens.slice(fi + 1).find(isQty);
       const unit = mine.some((x) => x.kind === 'unit');
       const cooked = mine.some((x) => x.kind === 'cooked') && !!t.food.cookedFactor;
       const pw = t.food.pieceWeight;
@@ -265,8 +267,8 @@ const words = (text: string) => normalize(text).match(/\d+|[a-z]+/g) || [];
 // "cotta" o "al forno" da soli non sono un alimento: restano col pezzo prima.
 const hasContent = (text: string) => words(text).some((w) => !FILLER.has(w) && !isStateWord(w) && w !== 'forno');
 
-/** Parole di pasto con la posizione nel testo originale (normalize puo' accorciarlo). */
-function mealMarkers(text: string): { start: number; end: number; meal: MealKey }[] {
+/** Testo normalizzato e, per ogni suo carattere, la posizione nell'originale (normalize puo' accorciarlo). */
+function plainWithMap(text: string): { plain: string; from: number[] } {
   let plain = '';
   const from: number[] = [];
   for (let i = 0; i < text.length; i++) {
@@ -275,6 +277,51 @@ function mealMarkers(text: string): { start: number; end: number; meal: MealKey 
       from.push(i);
     }
   }
+  return { plain, from };
+}
+
+const OF_WORDS = new Set(['di', 'd', 'del', 'della', 'dei', 'delle', 'al', 'forno']);
+const isNumber = (w: string) => /^\d/.test(w) || NUMBER_WORDS[w] !== undefined;
+/** Parola che accompagna una quantita' senza essere il nome dell'alimento. */
+const isMeasure = (w: string) => !!GRAM_UNITS[w] || UNIT_WORDS.test(w) || isStateWord(w) || OF_WORDS.has(w);
+const isName = (w: string | undefined) => !!w && /^[a-z]+$/.test(w) && !isNumber(w) && !isMeasure(w) && !FILLER.has(w) && w !== 'con';
+
+/**
+ * Stacca l'ultima voce di un pezzo detto senza pause. Una voce nuova comincia a una
+ * quantita' seguita da un nome; "e", "con" o la virgola davanti a lei si tolgono.
+ */
+function splitLastItem(text: string): [string, string] | null {
+  const { plain, from } = plainWithMap(text);
+  const tokens = Array.from(plain.matchAll(/\d+(?:[.,]\d+)?|[a-z]+|,/g), (m) => ({ w: m[0], start: from[m.index!], end: from[m.index! + m[0].length - 1] + 1 }));
+  let named = false;
+  let cut: [number, number] | null = null;
+  tokens.forEach(({ w, start, end }, i) => {
+    if (!named) named = isName(w);
+    else if (w === 'e' || w === 'con' || w === ',') {
+      // Solo davanti a una quantita': "pizza tonno e cipolle" e' un piatto unico.
+      if (tokens[i + 1] && isNumber(tokens[i + 1].w)) {
+        cut = [start, end];
+        named = false;
+      }
+    } else if (isNumber(w)) {
+      // "80 due uova": le quantita' di fila stanno nella stessa voce.
+      let j = i + 1;
+      while (j < tokens.length && (isNumber(tokens[j].w) || isMeasure(tokens[j].w))) j++;
+      if (isName(tokens[j]?.w)) {
+        cut = [start, start];
+        named = false;
+      }
+    }
+  });
+  if (!cut) return null;
+  const head = text.slice(0, cut[0]);
+  const tail = text.slice(cut[1]);
+  return hasContent(head) && hasContent(tail) ? [head, tail] : null;
+}
+
+/** Parole di pasto con la posizione nel testo originale. */
+function mealMarkers(text: string): { start: number; end: number; meal: MealKey }[] {
+  const { plain, from } = plainWithMap(text);
   return Array.from(plain.matchAll(MEAL_MARKER), (m) => ({
     start: from[m.index!],
     end: from[m.index! + m[0].length - 1] + 1,
@@ -315,13 +362,15 @@ export function splitMeals(text: string): MealPart[] {
   const list = clauses(text, marks);
   const parts: MealPart[] = [];
   let previous: MealKey | null = null;
+  // true se l'ultimo pasto detto stava davanti al cibo: vale finche' non se ne dice un altro.
+  let previousOpens = false;
   list.forEach((c, index) => {
     const slice = (from: number, to: number) => text.slice(from, to);
     if (!c.marks.length) {
       // Senza pasto: quello che chiude la clausola seguente, altrimenti quello gia' detto.
       const next = list.slice(index + 1).find((x) => x.marks.length);
       const closing = !!next && hasContent(slice(next.start, next.marks[0].start));
-      const meal = closing ? next!.marks[0].meal : (previous ?? next?.marks[0].meal ?? null);
+      const meal = closing && !(previous && previousOpens) ? next!.marks[0].meal : (previous ?? next?.marks[0].meal ?? null);
       parts.push({ text: slice(c.start, c.end), meal });
       return;
     }
@@ -331,16 +380,25 @@ export function splitMeals(text: string): MealPart[] {
     const trails = hasContent(pieces[last]);
     if (last > 1 && !trails) pieces[last - 1] += ` ${pieces.pop()}`;
     if (last === 1) parts.push({ text: pieces.join(' ').replace(/\s+/g, ' '), meal: c.marks[0].meal });
-    else {
+    else if (opens && !trails) {
+      // "a colazione uova riso pranzo pollo pranzo": dal secondo in poi i pasti chiudono il loro pezzo.
+      pieces.forEach((piece, i) => {
+        if (i !== 1) return parts.push({ text: piece, meal: i ? c.marks[i].meal : null });
+        const split = splitLastItem(piece);
+        if (split) parts.push({ text: split[0], meal: c.marks[0].meal }, { text: split[1], meal: c.marks[1].meal });
+        else parts.push({ text: piece, meal: null });
+      });
+    } else {
       pieces.forEach((piece, i) => {
         let meal: MealKey | null;
-        if (opens) meal = i === 0 || (!trails && i === last - 1) ? null : c.marks[i - 1].meal;
+        if (opens) meal = i === 0 ? null : c.marks[i - 1].meal;
         else if (!trails) meal = c.marks[i]?.meal ?? null;
         else meal = i === 0 ? c.marks[0].meal : i === last ? c.marks[last - 1].meal : null;
         parts.push({ text: piece, meal });
       });
     }
     previous = c.marks[last - 1].meal;
+    previousOpens = last === 1 ? opens : trails;
   });
   const out: MealPart[] = [];
   for (const p of parts) {

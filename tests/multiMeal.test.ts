@@ -25,7 +25,12 @@ describe("piu' pasti nella stessa frase", () => {
     ['2 uova a colazione, 80 g pasta a pranzo, cotta', [['colazione', '2 uova'], ['pranzo', '80 g pasta cotta']]],
     ['2 uova a colazione poi riso poi pollo a pranzo', [['colazione', '2 uova'], ['pranzo', 'riso, pollo']]],
     ['ho mangiato, a colazione 2 uova, poi un caffè. A cena riso e a pranzo pollo', [['colazione', '2 uova, un caffè'], ['cena', 'riso'], ['pranzo', 'pollo']]],
-    ['a colazione 2 uova e 60 g di riso a pranzo', [[null, '2 uova e 60 g di riso']]],
+    ['a colazione 2 uova e 60 g di riso a pranzo', [['colazione', '2 uova'], ['pranzo', '60 g di riso']]],
+    ['ho mangiato a colazione 80 due uova 60 g di riso cotto pranzo 200 g di pollo crudo pranzo', [['colazione', '80 due uova'], ['pranzo', '60 g di riso cotto, 200 g di pollo crudo']]],
+    ['ho mangiato a colazione 80 due uova 60 g di riso crudo pranzo 200 g di pollo crudo pranzo', [['colazione', '80 due uova'], ['pranzo', '60 g di riso crudo, 200 g di pollo crudo']]],
+    ['a colazione 2 uova con 200 g di pollo a pranzo', [['colazione', '2 uova'], ['pranzo', '200 g di pollo']]],
+    ['a colazione 2 uova, un caffè, riso a pranzo', [['colazione', '2 uova, un caffè'], ['pranzo', 'riso']]],
+    ['a colazione 2 uova a pranzo', [[null, '2 uova']]],
   ])('%s', (text, expected) => {
     expect(split(text)).toEqual(expected);
   });
@@ -59,6 +64,19 @@ describe("piu' pasti nella stessa frase", () => {
     ['220 g riso cotto', false],
   ])('needsStateCheck %s', (text, expected) => {
     expect(needsStateCheck(parse(text)[0])).toBe(expected);
+  });
+
+  it('con piu\' quantita\' vale l\'ultima detta prima dell\'alimento', () => {
+    expect(parse('80 due uova')).toMatchObject([{ portion: { mode: 'pieces', qty: 2 } }]);
+    expect(parse('pasta 80 g')).toMatchObject([{ portion: { mode: 'grams', qty: 80, cooked: false } }]);
+    expect(parse('pasta cotta 80 g')).toMatchObject([{ food: { id: 'common_pasta_cooked' }, portion: { mode: 'grams', qty: 80 } }]);
+    expect(parse('2 fette di pollo')).toMatchObject([{ portion: { mode: 'pieces', qty: 2 } }]);
+  });
+
+  it('frase vera: ogni alimento con la sua quantita\'', () => {
+    const got = splitMeals('ho mangiato a colazione 80 due uova 60 g di riso cotto pranzo 200 g di pollo crudo pranzo')
+      .flatMap((p) => parse(p.text).map((e) => [p.meal, e.food.id, e.portion.qty, e.portion.cooked]));
+    expect(got).toEqual([['colazione', 'f_egg', 2, false], ['pranzo', 'f11', 60, true], ['pranzo', 'f3', 200, false]]);
   });
 
   it('"poi" separa e non resta nel nome', () => {

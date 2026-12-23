@@ -370,3 +370,5 @@ installazione e scope workflow ancora aperti.
 3. Fallimento: salvataggio cloud fallito = stato "errore" in alto; errore voce = avviso. I pasti gia' registrati sbagliati NON vengono corretti.
 4. Spegnimento: il microfono si ferma con quadrato, X, uscita dall'app, 3 silenzi o 120 s. La correzione dei pesi non ha interruttore: si annulla tornando al commit precedente, ma i pesi gia' salvati restano.
 5. Casi scomodi: iPhone/Safari puo' rifiutare il riavvio del riconoscitore dopo una pausa (non provato); i puntini non sono il volume vero.
+- Prova dell'utente sul telefono (23/12, 16:40): voce vera, pause e barra funzionano. Difetto trovato: "a colazione ... due uova 60 g riso pranzo 200 g pollo pranzo" metteva il riso a colazione. Corretto (contratto 12, 142 test); online c'e' ancora c77be22: per ripubblicare serve l'ok dell'utente.
+- Limite noto: "a colazione 2 uova a pranzo 80 g pasta a cena" lascia le uova senza pasto e mette la pasta a cena; si corregge nel riquadro di controllo.
