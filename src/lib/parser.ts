@@ -79,11 +79,11 @@ const GRAM_UNITS: Record<string, number> = { g: 1, gr: 1, grammo: 1, grammi: 1, 
 
 type Token =
   | { kind: 'food'; food: Food; rule?: Rule; stated?: boolean }
-  | { kind: 'qty'; value: number; grams: boolean }
+  | { kind: 'qty'; value: number; grams: boolean; article?: boolean }
   | { kind: 'unit' }
   | { kind: 'cooked' }
   | { kind: 'raw' }
-  | { kind: 'word' };
+  | { kind: 'word'; text: string };
 
 const RAW = /^crud[oaie]$/;
 const isStateWord = (w: string) => RAW.test(w) || COOKED.test(w);
@@ -159,7 +159,7 @@ function tokenize(chunk: string, foods: Food[], held?: Map<string, Food>): Token
       if (next && GRAM_UNITS[next]) {
         out.push({ kind: 'qty', value: NUMBER_WORDS[w] * GRAM_UNITS[next], grams: true }); // "mezzo kg"
         i++;
-      } else out.push({ kind: 'qty', value: NUMBER_WORDS[w], grams: false });
+      } else out.push({ kind: 'qty', value: NUMBER_WORDS[w], grams: false, article: /^(un|uno|una)$/.test(w) });
       continue;
     }
     if (w === 'al' && words[i + 1] === 'forno') {
@@ -174,9 +174,25 @@ function tokenize(chunk: string, foods: Food[], held?: Map<string, Food>): Token
       i += hit.len - 1;
       continue;
     }
-    out.push({ kind: UNIT_WORDS.test(w) ? 'unit' : COOKED.test(w) ? 'cooked' : RAW.test(w) ? 'raw' : 'word' });
+    out.push(UNIT_WORDS.test(w) ? { kind: 'unit' } : COOKED.test(w) ? { kind: 'cooked' } : RAW.test(w) ? { kind: 'raw' } : { kind: 'word', text: w });
   }
   return out;
+}
+
+type Qty = Extract<Token, { kind: 'qty' }>;
+
+/** Per ogni alimento del pezzo: le parti che gli toccano e la quantita' che usa. */
+function assignTokens(tokens: Token[]) {
+  const foodIdx = tokens.map((t, i) => (t.kind === 'food' ? i : -1)).filter((i) => i >= 0);
+  const owner = (i: number) => foodIdx.find((f) => f > i) ?? [...foodIdx].reverse().find((f) => f < i)!;
+  return foodIdx.map((fi) => {
+    const t = tokens[fi] as Extract<Token, { kind: 'food' }>;
+    const mine = tokens.filter((_, i) => i !== fi && tokens[i].kind !== 'food' && owner(i) === fi);
+    // Piu' quantita' ("80 due uova"): vale l'ultima prima dell'alimento, altrimenti la prima dopo.
+    const isQty = (x: Token): x is Qty => x.kind === 'qty' && x.value > 0 && mine.includes(x);
+    const qty = tokens.slice(0, fi).reverse().find(isQty) ?? tokens.slice(fi + 1).find(isQty);
+    return { index: fi, t, mine, qty };
+  });
 }
 
 /**
@@ -188,16 +204,7 @@ export function parseFoodText(text: string, foods: Food[]): ParsedEntry[] {
   const out: ParsedEntry[] = [];
   const { text: safe, held } = protectNames(normalize(text), foods);
   for (const chunk of safe.split(SEP)) {
-    const tokens = tokenize(chunk, foods, held);
-    const foodIdx = tokens.map((t, i) => (t.kind === 'food' ? i : -1)).filter((i) => i >= 0);
-    if (!foodIdx.length) continue;
-    const owner = (i: number) => foodIdx.find((f) => f > i) ?? [...foodIdx].reverse().find((f) => f < i)!;
-    for (const fi of foodIdx) {
-      const t = tokens[fi] as Extract<Token, { kind: 'food' }>;
-      const mine = tokens.filter((_, i) => i !== fi && tokens[i].kind !== 'food' && owner(i) === fi);
-      // Piu' quantita' ("80 due uova"): vale l'ultima prima dell'alimento, altrimenti la prima dopo.
-      const isQty = (x: Token): x is Extract<Token, { kind: 'qty' }> => x.kind === 'qty' && x.value > 0 && mine.includes(x);
-      const qty = tokens.slice(0, fi).reverse().find(isQty) ?? tokens.slice(fi + 1).find(isQty);
+    for (const { t, mine, qty } of assignTokens(tokenize(chunk, foods, held))) {
       const unit = mine.some((x) => x.kind === 'unit');
       const cooked = mine.some((x) => x.kind === 'cooked') && !!t.food.cookedFactor;
       const pw = t.food.pieceWeight;
@@ -225,27 +232,67 @@ const NOT_FOOD = new Set(
 );
 
 export function unknownWords(text: string, foods: Food[]): string[] {
-  const out: string[] = [];
   const { text: safe, held } = protectNames(normalize(text), foods);
-  for (const chunk of safe.split(SEP)) {
-    const words = chunk.match(/\d+(?:[.,]\d+)?|[a-z]+|%/g) || [];
-    for (let i = 0; i < words.length; i++) {
-      const w = words[i];
-      if (w === 'al' && words[i + 1] === 'forno') {
-        i++;
-        continue;
-      }
-      if (!/^[a-z]{3,}$/.test(w) || NUMBER_WORDS[w] !== undefined || isStateWord(w)) continue;
-      // Prima gli alimenti: "fette biscottate" inizia con una parola di unita' ma e' un nome.
-      const hit = foodAt(words, i, foods, held);
-      if (hit) {
-        i += hit.len - 1;
-        continue;
-      }
-      if (NOT_FOOD.has(w) || UNIT_WORDS.test(w)) continue;
-      out.push(w);
+  return safe.split(SEP).flatMap((chunk) => unknownInChunk(chunk, foods, held));
+}
+
+/** Parole sconosciute di un pezzo gia' diviso (con i nomi salvati protetti). */
+function unknownInChunk(chunk: string, foods: Food[], held: Map<string, Food>): string[] {
+  const out: string[] = [];
+  const words = chunk.match(/\d+(?:[.,]\d+)?|[a-z]+|%/g) || [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w === 'al' && words[i + 1] === 'forno') {
+      i++;
+      continue;
     }
+    if (!/^[a-z]{3,}$/.test(w) || NUMBER_WORDS[w] !== undefined || isStateWord(w)) continue;
+    // Prima gli alimenti: "fette biscottate" inizia con una parola di unita' ma e' un nome.
+    const hit = foodAt(words, i, foods, held);
+    if (hit) {
+      i += hit.len - 1;
+      continue;
+    }
+    if (NOT_FOOD.has(w) || UNIT_WORDS.test(w)) continue;
+    out.push(w);
   }
+  return out;
+}
+
+/** Quantita' detta senza dire di quale alimento: va chiesto. */
+export interface LoneQuantity {
+  value: number;
+  grams: boolean;
+  meal?: MealKey | null;
+}
+
+/** Parole che possono stare dopo un numero senza dire di che cosa e'. "da" no: "2 da 125 g". */
+const LONE_FILLER = new Set('di del dello della dei degli delle a al alla per colazione pranzo cena spuntino spuntini merenda snack extra circa'.split(' '));
+
+export function loneQuantities(text: string, foods: Food[]): LoneQuantity[] {
+  const out: LoneQuantity[] = [];
+  const { text: safe, held } = protectNames(normalize(text), foods);
+  const chunks = safe.split(SEP).filter((c) => c.trim());
+  // true se l'ultimo alimento dei pezzi gia' letti era senza quantita'.
+  let lastOpen = false;
+  chunks.forEach((chunk, c) => {
+    const tokens = tokenize(chunk, foods, held);
+    const found = assignTokens(tokens);
+    tokens.forEach((q, i) => {
+      if (q.kind !== 'qty' || q.value <= 0 || q.article || found.some((f) => f.qty === q)) return;
+      const next = tokens.slice(i + 1).find((x) => !(x.kind === 'word' && LONE_FILLER.has(x.text)));
+      if (next && !(next.kind === 'qty' && !next.article && next.value !== q.value)) return;
+      const prev = tokens[i - 1];
+      if (prev?.kind === 'word' && /^(alle|ore|da)$/.test(prev.text)) return; // "alle 8", "una mela da 150 g"
+      // Il numero riguarda l'alimento prima, se quello non ha quantita' o non e' conosciuto.
+      const before = [...found].reverse().find((f) => f.index < i);
+      // "lasagne 80 g": il peso e' dell'alimento sconosciuto appena detto.
+      if (tokens.slice(before ? before.index + 1 : 0, i).some((x) => x.kind === 'word' && x.text.length >= 3 && !NOT_FOOD.has(x.text))) return;
+      if (before ? !before.qty : lastOpen || (c > 0 && unknownInChunk(chunks[c - 1], foods, held).length > 0)) return;
+      out.push({ value: q.value, grams: q.grams });
+    });
+    if (found.length) lastOpen = !found[found.length - 1].qty;
+  });
   return out;
 }
 

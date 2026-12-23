@@ -45,7 +45,7 @@ export function foodRequests(text: string, foods: Food[]): FoodRequest[] {
   const parts=input.split(/\r?\n|;|(?<!\d),|,(?!\d)|\s+e\s+|(?<![\p{L}\d])poi(?![\p{L}\d])/iu).filter(part=>part.trim()).flatMap(part=>part.split(QUANTITY_START))
     // "pasta 80 g": il peso dopo il nome resta a quell'alimento.
     .reduce<string[]>((list,part)=>{if(WEIGHT_ONLY.test(part)&&list.length)list[list.length-1]+=` ${part}`;else list.push(part);return list;},[]);
-  return parts.map(part=>{
+  return parts.map((part): FoodRequest=>{
     for(const [key,name] of protectedNames)part=part.replace(key,name);
     const weight=part.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grammi|grammo)\b/i);
     const grams=weight?Number(weight[1].replace(',','.'))*(weight[2].toLowerCase()==='kg'?1000:1):undefined;
@@ -60,6 +60,11 @@ export function foodRequests(text: string, foods: Food[]): FoodRequest[] {
       .replace(new RegExp(String.raw`^\s*(?:\d+|${COUNT})\s+`,'i'),'')
       .replace(/^\s*(?:di|d'|del|della|dei|delle)\s+/i,'')
       .replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'');
+    // Solo un numero ("80"): e' una quantita' senza alimento, non una ricerca.
+    if(/^\d+(?:[.,]\d+)?$/.test(query)){
+      const value=Number(query.replace(',','.'));
+      return value>10?{query:'',grams:value}:{query:'',pieces:value};
+    }
     return {query,...(grams!==undefined?{grams}:{}),...(pieces?{pieces}:{})};
-  }).filter(request=>request.query.length>=2).slice(0,12);
+  }).filter(request=>request.query.length>=2||(!request.query&&!!(request.grams||request.pieces))).slice(0,12);
 }

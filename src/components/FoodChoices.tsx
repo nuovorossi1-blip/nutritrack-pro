@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Food } from '../types';
 import { foodRequests, matchingFoods } from '../lib/foodChoices';
@@ -15,7 +15,7 @@ export function FoodChoices({ text, foods, mealLabel, onClose, onConfirm }: {
   text: string; foods: Food[]; mealLabel: string; onClose: () => void;
   onConfirm: (entries: ParsedEntry[]) => void;
 }) {
-  const [requests]=useState(()=>foodRequests(text,foods));
+  const [requests,setRequests]=useState(()=>foodRequests(text,foods));
   const [entries,setEntries]=useState<(ParsedEntry|null)[]>(()=>requests.map(()=>null));
   const [active,setActive]=useState(0), [query,setQuery]=useState(requests[0]?.query||'');
   const [candidates,setCandidates]=useState<OffResult[]>([]),[searching,setSearching]=useState(false),[error,setError]=useState('');
@@ -55,12 +55,19 @@ export function FoodChoices({ text, foods, mealLabel, onClose, onConfirm }: {
       setAiState(found.length?'idle':'error');
     }catch{ if(generation.current===current)setAiState('error'); }
   };
-  useEffect(()=>{setAiState('idle');setQuery(requests[active]?.query||'');void load(requests[active]?.query||'');return()=>{generation.current++;};},[active]);
+  useEffect(()=>{setAiState('idle');setQuery(requests[active]?.query||'');void load(requests[active]?.query||'');return()=>{generation.current++;};},[active,requests]);
   const choose=(result: OffResult)=>{
     const saved=foods.find(f=>f.id===result.food.id);
     if(saved)setPicking(saved);
     else if(result.missing.length)setReview(result);
     else setPicking(result.food);
+  };
+  /** Toglie la quantita' senza alimento e passa alla prima ancora da scegliere. */
+  const ignore=()=>{
+    const left=requests.filter((_,i)=>i!==active);
+    if(!left.length){onClose();return;}
+    const kept=entries.filter((_,i)=>i!==active);
+    setRequests(left);setEntries(kept);setActive(kept.findIndex(entry=>!entry));
   };
   const ready=entries.length>0&&entries.every(Boolean);
   const total=entries.reduce((sum,entry)=>sum+(entry?macrosFor(entry.food,rawGrams(entry.food,entry.portion)).kcal:0),0);
@@ -70,10 +77,12 @@ export function FoodChoices({ text, foods, mealLabel, onClose, onConfirm }: {
     <section role="dialog" aria-modal="true" aria-label="Scegli gli alimenti" className="ios-sheet safe-bottom-sheet w-full sm:max-w-xl bg-white dark:bg-neutral-900 rounded-3xl p-4 space-y-4">
       <div className="flex items-center justify-between gap-3"><h3 className="font-extrabold">Scegli gli alimenti · {mealLabel}</h3><button onClick={onClose} aria-label="Chiudi scelta alimenti" className="p-2"><X size={22}/></button></div>
       <div className="space-y-2">
-        {requests.map((request,index)=><button key={index} onClick={()=>setActive(index)} className={`w-full text-left rounded-2xl border-2 p-3 ${active===index?'border-blue-500':'border-neutral-200 dark:border-neutral-700'}`}>
-          <div className="font-bold text-sm">{entries[index]?.food.name||request.query}</div>
+        {requests.map((request,index)=><Fragment key={index}><button onClick={()=>setActive(index)} className={`w-full text-left rounded-2xl border-2 p-3 ${active===index?'border-blue-500':'border-neutral-200 dark:border-neutral-700'}`}>
+          <div className="font-bold text-sm">{entries[index]?.food.name||request.query||`${String(request.grams??request.pieces).replace('.',',')}${request.grams!==undefined?' g':''} di cosa?`}</div>
           <div className="text-xs text-neutral-500">{entries[index]?portionLabel(entries[index]!.food,entries[index]!.portion):request.grams?`${request.grams} g · scegli il tipo`:request.pieces?`${request.pieces} ${request.pieces===1?'pezzo':'pezzi'} · scegli il tipo`:'Scegli il tipo e indica il peso'}</div>
-        </button>)}
+        </button>
+        {active===index&&!request.query&&<button onClick={ignore} className="w-full min-h-[44px] rounded-2xl text-sm font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-500">Ignora</button>}
+        </Fragment>)}
       </div>
       {active>=0&&!!requests.length&&<>
         <form onSubmit={event=>{event.preventDefault();setAiState('idle');void load(query);}} className="flex gap-2">
@@ -89,7 +98,7 @@ export function FoodChoices({ text, foods, mealLabel, onClose, onConfirm }: {
             <div className="text-xs text-neutral-500">{result.food.kcal} kcal / 100 g · {result.food.source==='ai'&&!foods.some(f=>f.id===result.food.id)?'Stima AI · valori indicativi':foods.some(f=>f.id===result.food.id)?result.food.source==='base'||result.food.source==='usda'?'Catalogo':'I tuoi alimenti':result.food.source==='off'?'Open Food Facts':'USDA'}{result.missing.length?' · valori da completare':''}</div>
           </button>)}
           {aiState==='busy'&&<p role="status" className="text-xs text-blue-500">Non è nei database: chiedo una stima all'AI…</p>}
-          {!searching&&aiState!=='busy'&&!candidates.length&&<p className="text-sm text-neutral-500">Nessuna corrispondenza{aiState==='error'?" e l'AI non ha risposto":''}. Prova un nome diverso o la marca.</p>}
+          {!searching&&aiState!=='busy'&&!candidates.length&&<p className="text-sm text-neutral-500">{requests[active]?.query||aiState==='error'?`Nessuna corrispondenza${aiState==='error'?" e l'AI non ha risposto":''}. Prova un nome diverso o la marca.`:'Scrivi qui sopra di quale alimento si tratta e tocca la lente.'}</p>}
           {!searching&&aiState!=='busy'&&query.trim().length>=2&&!candidates.some(r=>r.food.source==='ai'&&!foods.some(f=>f.id===r.food.id))&&<button onClick={()=>void estimate(query)} className="w-full text-left text-sm font-bold text-blue-500 p-1">Non c'è? Stima i valori con l'AI</button>}
         </div>
       </>}

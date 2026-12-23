@@ -372,3 +372,12 @@ installazione e scope workflow ancora aperti.
 5. Casi scomodi: iPhone/Safari puo' rifiutare il riavvio del riconoscitore dopo una pausa (non provato); i puntini non sono il volume vero.
 - Prova dell'utente sul telefono (23/12, 16:40): voce vera, pause e barra funzionano. Difetto trovato: "a colazione ... due uova 60 g riso pranzo 200 g pollo pranzo" metteva il riso a colazione. Corretto (contratto 12, 142 test); PUBBLICATO il 23/12 alle 17:07 (commit 40caf05, ok utente "Si tutto", valido per quella sola pubblicazione); ritorno indietro: c77be22. L'"80" era stato detto davvero: la frase con "80 g di albumi due uova" viene letta giusta, ma se il telefono non trascrive "albumi" l'80 viene ignorato. Da riprovare con la voce.
 - Limite noto: "a colazione 2 uova a pranzo 80 g pasta a cena" lascia le uova senza pasto e mette la pasta a cena; si corregge nel riquadro di controllo.
+
+## Piano 23/12/2026 sera: "80 di cosa?" (ok utente: "Ok")
+- Obiettivo: un numero detto senza alimento ("80 due uova") non sparisce piu': l'app chiede di cosa, e finche' non si risponde o si preme Ignora non aggiunge.
+- Si costruisce: `loneQuantities` in `src/lib/parser.ts`; riquadro in `QuickConfirm.tsx`; collegamento in `App.tsx`; stesso caso in `foodChoices.ts`/`FoodChoices.tsx` (microfono dentro un pasto). NON si costruisce: nessuna modifica ai pasti gia' salvati, nessuna pubblicazione.
+- Fasi: A) codice e test (Sonnet, contratto 13); B) controllo del capo: diff, tutti i test, tsc, build, foto a 412 px; C) copia sul PC e GitHub; Vercel solo con nuovo ok dell'utente.
+- Rischi: domande inutili su frasi normali ("una mela", "2 da 125 g", "pasta 80 g", "alle 8"): coperti da test.
+- Fatto (23/12, 17:15): codice Sonnet, diff controllato da Opus (corretti "lasagne 80 g", "una mela da 150 g", messaggio della ricerca, bordo). 171 test, tsc, build ok; prova in Edge a 412 px con la frase vera, Ignora e scelta dentro un pasto. Non riletto da un secondo modello, non provato sul telefono. Copia sul PC aggiornata; online c'e' ancora 40caf05: per pubblicare serve un nuovo ok.
+### Controlli "80 di cosa?"
+1. Avvio: a ogni frase inserita, scritta o dettata. 2. Verifica: test automatici sulle frasi; nessuno controlla frasi nuove. 3. Se la ricerca AI fallisce: errore rosso nel riquadro, il testo resta. 4. Spegnimento: nessun interruttore; Ignora per il singolo numero, oppure ritorno a 40caf05. 5. Casi scomodi: "una mela 150 g" chiede "150 g di cosa?" (limite accettato); "2 fette 80 g di pollo" non chiede.

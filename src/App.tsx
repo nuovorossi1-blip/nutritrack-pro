@@ -9,7 +9,7 @@ import { MEALS } from './types';
 import { buildItem, newId, sumMacros, type Portion } from './lib/nutrition';
 import { getDay, useAppData, useToday, withDay } from './lib/store';
 import { longLabel } from './lib/dates';
-import { needsStateCheck, normalize, parseFoodText, splitMeals, unknownWords, type MealPart, type ParsedEntry } from './lib/parser';
+import { loneQuantities, needsStateCheck, normalize, parseFoodText, splitMeals, unknownWords, type LoneQuantity, type MealPart, type ParsedEntry } from './lib/parser';
 import { aiEntries, askAi } from './lib/ai';
 import { DayStrip } from './components/DayStrip';
 import { Summary } from './components/Summary';
@@ -105,7 +105,7 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
       return withDay(d, selected, { ...log, [meal]: fn(log[meal]) });
     });
 
-  const [quick, setQuick] = useState<{ entries: ParsedEntry[]; meal: MealKey | null; ai?: boolean; multi?: boolean } | null>(null);
+  const [quick, setQuick] = useState<{ entries: ParsedEntry[]; meal: MealKey | null; ai?: boolean; multi?: boolean; lone?: LoneQuantity[] } | null>(null);
 
   // Mai aggiungere alla cieca: pasto e quantita' si confermano nel riquadro.
   const [thinking, setThinking] = useState(false);
@@ -123,10 +123,12 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
     if (ai) setThinking(true);
     try {
       const lists = await Promise.all(parts.map(async (p, i) => (needsAi[i] ? aiEntries(await askAi(p.text), foods) : local[i])));
-      const empty = lists.findIndex((l) => !l.length);
+      const lonePer = parts.map((p) => loneQuantities(p.text, foods).map((q) => ({ ...q, meal: p.meal })));
+      // Un pezzo con solo un numero non e' un errore: si chiede di che cosa e'.
+      const empty = lists.findIndex((l, i) => !l.length && !lonePer[i].length);
       if (empty >= 0) return toast(`Non ho capito: "${parts[empty].text}". Nessun alimento aggiunto.`, true);
       const entries = lists.flatMap((l, i) => l.map((e) => ({ ...e, meal: parts[i].meal })));
-      setQuick({ entries, meal: null, ai, multi: true });
+      setQuick({ entries, meal: null, ai, multi: true, lone: lonePer.flat() });
     } catch (e) {
       toast(`${(e as Error).message}. Nessun alimento aggiunto: riprova.`, true);
     } finally {
@@ -144,6 +146,8 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
     // Con un solo pezzo e' il pasto della frase; null anche quando e' ambiguo.
     const meal = parts[0].meal;
     if (breadUnclear(input, entries)) return askBread();
+    // Numeri senza alimento: mai inserimento diretto, si chiede di che cosa sono.
+    const lone = loneQuantities(input, foods);
     // Frase completa: anche l'AI puo' inserire direttamente, con Annulla.
     if (unknownWords(input, foods).length) {
       setThinking(true);
@@ -153,8 +157,8 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
         if (!aiList.length) return toast('Alimento non riconosciuto: nessuna voce aggiunta.', true);
         const complete = meal && aiList.every((e) => e.qtyGiven && e.portion.qty > 0 && !plausibilityWarnings(e.food).length)
           && r.alimenti.every((a) => a.proteine_100g !== null && a.carboidrati_100g !== null && a.grassi_100g !== null);
-        if (complete && !aiList.some(needsStateCheck)) return confirmQuick(aiList, meal, true);
-        return setQuick({ entries: aiList, meal: meal || r.pasto, ai: true });
+        if (!lone.length && complete && !aiList.some(needsStateCheck)) return confirmQuick(aiList, meal, true);
+        return setQuick({ entries: aiList, meal: meal || r.pasto, ai: true, lone });
       } catch (e) {
         return toast(`${(e as Error).message}. Nessun alimento aggiunto: riprova.`, true);
       } finally {
@@ -163,8 +167,20 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
     }
     if (!entries.length) return toast('Alimento non riconosciuto. Prova: "200g di pasta cotta a pranzo"', true);
     // Frase completa (pasto e tutte le quantita'): si aggiunge subito, con "Annulla".
-    if (meal && entries.every((e) => e.qtyGiven) && !entries.some(needsStateCheck)) confirmQuick(entries, meal, true);
-    else setQuick({ entries, meal });
+    if (!lone.length && meal && entries.every((e) => e.qtyGiven) && !entries.some(needsStateCheck)) confirmQuick(entries, meal, true);
+    else setQuick({ entries, meal, lone });
+  };
+
+  /** Risposta a "80 di cosa?": quantita' e nome si leggono come una frase nuova. */
+  const resolveLone = async (q: LoneQuantity, name: string): Promise<ParsedEntry[]> => {
+    const foods = recognitionFoods(data);
+    const clean = name.trim();
+    const phrase = /^\d/.test(clean) ? clean : q.grams || q.value > 10 ? `${q.value} g di ${clean}` : `${q.value} ${clean}`;
+    let entries = parseFoodText(phrase, foods);
+    if (breadUnclear(phrase, entries)) throw new Error('Quale pane? Specifica bianco, casereccio o integrale.');
+    if (unknownWords(phrase, foods).length) entries = aiEntries(await askAi(phrase), foods);
+    if (!entries.length) throw new Error('Alimento non riconosciuto.');
+    return q.meal !== undefined ? entries.map((e) => ({ ...e, meal: q.meal })) : entries;
   };
 
   // Deep link Android: nutri://add?text=Aggiungi%202%20uova%20a%20colazione
@@ -404,7 +420,7 @@ export default function App({ initial, storageKey, userId, email, onLogout }: Ap
           }}
         />
       )}
-      {quick && <QuickConfirm entries={quick.entries} meal={quick.meal} ai={quick.ai} multi={quick.multi} dayLabel={longLabel(selected)} onClose={() => setQuick(null)} onConfirm={confirmQuick} />}
+      {quick && <QuickConfirm entries={quick.entries} meal={quick.meal} ai={quick.ai} multi={quick.multi} lone={quick.lone} onResolveLone={resolveLone} dayLabel={longLabel(selected)} onClose={() => setQuick(null)} onConfirm={confirmQuick} />}
       {settings && <SettingsModal data={data} email={email} userId={userId} onLogout={onLogout} toast={toast} onClose={() => setSettings(false)} onSaveProfile={(profile, goals) => update((d) => ({ ...d, profile, goals }))} onImport={(d) => update(() => fixImportedPortions(d))} onImportHabits={(f) => { const r = mergeHabits(data, f); update(() => r.data); toast(`Abituali importati: ${r.habitCount} voci, ${r.addedFoods} alimenti nuovi`); }} />}
 
       <div className="app-toasts fixed inset-x-0 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4">
